@@ -1,0 +1,31 @@
+{
+  "name": "Harmonia — 樂理光譜記憶工作室",
+  "short_name": "Harmonia",
+  "description": "結合互動鋼琴鍵盤、五度圈、7/9/11/13 三和弦拆解速查表、音階組成速查與 SRS 間隔重複的樂理記憶 App",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0a0a0c",
+  "theme_color": "#0a0a0c",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
