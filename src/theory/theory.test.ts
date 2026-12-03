@@ -93,21 +93,30 @@ describe('basic chords & inversions', () => {
   });
 });
 
-describe('extended chords (7/9/11/13) & triad-stacking decompositions', () => {
-  it('verifies Cmaj7 = C + Em, Cmaj9 = C + G, Cm11 = Cm + Bb, Cmaj13#11 = Cmaj7 + D', () => {
+describe('extended chords (7/9/11/13) & zero-overlap triad-stacking decompositions', () => {
+  it('verifies Cmaj7 = C + Em, Gm7 = G + Bb, Cmaj9 = C + Em (+D), Cm9 = C + Eb (+D), Cm11 = Cm + Bb, Cmaj13#11 = Cmaj7 + D', () => {
     expect(resolveExtendedChord('C', 'maj7').decompositionText).toBe('C + Em');
-    expect(resolveExtendedChord('C', 'maj9').decompositionText).toBe('C + G');
+    expect(resolveExtendedChord('G', 'm7').decompositionText).toBe('G + Bb');
+    expect(resolveExtendedChord('C', 'maj9').decompositionText).toBe('C + Em (+D)');
+    expect(resolveExtendedChord('C', '9').decompositionText).toBe('C + E° (+D)');
+    expect(resolveExtendedChord('C', 'm9').decompositionText).toBe('C + Eb (+D)');
+    expect(resolveExtendedChord('C', '7b9').decompositionText).toBe('C + E° (+Db)');
     expect(resolveExtendedChord('C', 'm11').decompositionText).toBe('Cm + Bb');
     expect(resolveExtendedChord('C', 'maj13sharp11').decompositionText).toBe('Cmaj7 + D');
     expect(resolveExtendedChord('C', '13').decompositionText).toBe('C7 + Dm');
   });
 
-  it('guarantees exact pitch-class equality for lower ∪ upper across ALL 22 recipes and ALL 12 roots', () => {
+  it('guarantees ZERO overlap and exact pitch-class equality across ALL 22 recipes and ALL 12 roots', () => {
     for (const root of TWELVE_KEYS) {
       for (const recipe of EXTENDED_CHORD_RECIPES) {
         const resolved = resolveExtendedChord(root, recipe.id);
+        expect(resolved.overlapMidis).toHaveLength(0);
         const fullSet = pitchClassSet(resolved.midis);
-        const unionSet = pitchClassSet([...resolved.lower.midis, ...resolved.upper.midis]);
+        const unionSet = pitchClassSet([
+          ...resolved.lower.midis,
+          ...resolved.upper.midis,
+          ...(resolved.extra ? [resolved.extra.midi] : []),
+        ]);
         expect(unionSet).toEqual(fullSet);
       }
     }

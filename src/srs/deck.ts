@@ -92,7 +92,7 @@ function buildDeck(): QuizCard[] {
   const cards: QuizCard[] = [];
 
   // =========================================================================
-  // 1. EXTENDED CHORDS & TRIAD-STACKING (7 / 9 / 11 / 13)
+  // 1. EXTENDED CHORDS & ZERO-OVERLAP TRIAD-STACKING (7 / 9 / 11 / 13)
   // =========================================================================
   const decompChoiceSpecs: Array<{
     id: string;
@@ -100,15 +100,15 @@ function buildDeck(): QuizCard[] {
     recipeId: string;
     distractors: string[];
   }> = [
-    { id: 'ext-cmaj7', root: 'C', recipeId: 'maj7', distractors: ['C + E', 'C + G', 'Cm + Em'] },
-    { id: 'ext-fmaj7', root: 'F', recipeId: 'maj7', distractors: ['F + A', 'F + C', 'Fm + Am'] },
-    { id: 'ext-gm7', root: 'G', recipeId: 'm7', distractors: ['Gm + Bm', 'G + Bb', 'Gm + D'] },
-    { id: 'ext-dm7', root: 'D', recipeId: 'm7', distractors: ['Dm + Fm', 'D + F', 'Dm + A'] },
-    { id: 'ext-cmaj9', root: 'C', recipeId: 'maj9', distractors: ['C + Gm', 'C + Em', 'C + F'] },
-    { id: 'ext-fmaj9', root: 'F', recipeId: 'maj9', distractors: ['F + Cm', 'F + Am', 'F + Bb'] },
-    { id: 'ext-c9', root: 'C', recipeId: '9', distractors: ['C + G', 'Cm + Gm', 'C + Bb'] },
-    { id: 'ext-cm9', root: 'C', recipeId: 'm9', distractors: ['Cm + G', 'C + Gm', 'Cm + Bb'] },
-    { id: 'ext-am9', root: 'A', recipeId: 'm9', distractors: ['Am + E', 'A + Em', 'Am + G'] },
+    { id: 'ext-cmaj7', root: 'C', recipeId: 'maj7', distractors: ['C + E', 'C + G', 'C + Eb'] },
+    { id: 'ext-fmaj7', root: 'F', recipeId: 'maj7', distractors: ['F + A', 'F + C', 'F + Ab'] },
+    { id: 'ext-gm7', root: 'G', recipeId: 'm7', distractors: ['G + Bm', 'G + B', 'G + D'] },
+    { id: 'ext-dm7', root: 'D', recipeId: 'm7', distractors: ['D + Fm', 'D + F#m', 'D + A'] },
+    { id: 'ext-cmaj9', root: 'C', recipeId: 'maj9', distractors: ['C + E° (+D)', 'C + Eb (+D)', 'C + Em (+Db)'] },
+    { id: 'ext-fmaj9', root: 'F', recipeId: 'maj9', distractors: ['F + A° (+G)', 'F + Ab (+G)', 'F + Am (+Gb)'] },
+    { id: 'ext-c9', root: 'C', recipeId: '9', distractors: ['C + Em (+D)', 'C + Eb (+D)', 'C + E° (+Db)'] },
+    { id: 'ext-cm9', root: 'C', recipeId: 'm9', distractors: ['C + Em (+D)', 'C + E° (+D)', 'C + Ebm (+D)'] },
+    { id: 'ext-am9', root: 'A', recipeId: 'm9', distractors: ['A + C#m (+B)', 'A + C#° (+B)', 'A + Cm (+B)'] },
     { id: 'ext-cm11', root: 'C', recipeId: 'm11', distractors: ['Cm + B', 'Cm + Gm', 'C + Bb'] },
     { id: 'ext-dm11', root: 'D', recipeId: 'm11', distractors: ['Dm + C#', 'Dm + Am', 'D + C'] },
     { id: 'ext-cmaj9s11', root: 'C', recipeId: 'maj9sharp11', distractors: ['C + Bb', 'C + B°', 'C + G'] },
@@ -125,21 +125,21 @@ function buildDeck(): QuizCard[] {
       topic: 'extended',
       interaction: 'choice',
       badge: `${r.recipe.extensionGroup} 度和弦拆解`,
-      prompt: `${r.fullSymbol} 可以拆解成哪兩個和弦疊加？`,
-      subPrompt: `組成音：${r.notes.join(' - ')}（通式 ${r.recipe.formulaLabel}）`,
+      prompt: `${r.fullSymbol} 可以用哪組零重疊三和弦公式來拆解？`,
+      subPrompt: `完整組成音：${r.notes.join(' - ')}（通式 ${r.recipe.formulaLabel}）`,
       options: [r.decompositionText, ...spec.distractors],
       correctOption: r.decompositionText,
       answerMidis: r.midis,
       lowerMidis: r.lower.midis,
-      upperMidis: r.upper.midis,
+      upperMidis: r.extra ? [...r.upper.midis, r.extra.midi] : r.upper.midis,
       playbackMode: 'layered',
-      explanation: `${r.fullSymbol}（${r.recipe.zhName}）＝ ${r.lower.symbol}（${r.lower.notes.join('-')}）＋ ${r.upper.symbol}（${r.upper.notes.join('-')}）。${r.recipe.voicingTip}`,
+      explanation: `${r.fullSymbol} ＝ ${r.decompositionText}。上方三和弦 ${r.upper.symbol}（${r.upper.notes.join('-')}）拼出「${r.recipe.upperColorDegrees}」：${r.colorNoteText}。`,
     });
   }
 
   // Reverse synthesis questions: given Lower + Upper -> what extended chord?
   const synthesisSpecs: Array<{ id: string; root: string; recipeId: string; distractors: string[] }> = [
-    { id: 'ext-syn-gmaj9', root: 'G', recipeId: 'maj9', distractors: ['G9', 'Gm9', 'Gmaj7'] },
+    { id: 'ext-syn-gm7', root: 'G', recipeId: 'm7', distractors: ['Gmaj7', 'G7', 'Gm7b5'] },
     { id: 'ext-syn-em11', root: 'E', recipeId: 'm11', distractors: ['E11', 'Em9', 'Em7'] },
     { id: 'ext-syn-f13s11', root: 'F', recipeId: '13sharp11', distractors: ['Fmaj13#11', 'F13', 'F9'] },
   ];
@@ -150,16 +150,16 @@ function buildDeck(): QuizCard[] {
       topic: 'extended',
       interaction: 'choice',
       badge: '三和弦疊加辨識',
-      prompt: `左手彈 ${r.lower.symbol} ＋ 右手彈 ${r.upper.symbol}，合起來是什麼和弦？`,
-      subPrompt: `通式：${r.recipe.formulaLabel}`,
+      prompt: `左手彈 ${r.lower.symbol} ＋ 右手彈 ${r.upper.symbol}，零重疊合起來是什麼和弦？`,
+      subPrompt: `上方三和弦拼出色彩音：${r.recipe.upperColorDegrees}`,
       options: [r.fullSymbol, ...spec.distractors],
       correctOption: r.fullSymbol,
       previewMidis: r.midis,
       answerMidis: r.midis,
       lowerMidis: r.lower.midis,
-      upperMidis: r.upper.midis,
+      upperMidis: r.extra ? [...r.upper.midis, r.extra.midi] : r.upper.midis,
       playbackMode: 'layered',
-      explanation: `${r.lower.symbol} + ${r.upper.symbol} 組合出 ${r.notes.join(' - ')}，正是 ${r.fullSymbol}（${r.recipe.zhName}）！`,
+      explanation: `${r.decompositionText} 組合出 ${r.notes.join(' - ')}，正是 ${r.fullSymbol}（${r.recipe.zhName}）！`,
     });
   }
 
@@ -177,13 +177,13 @@ function buildDeck(): QuizCard[] {
       interaction: 'piano',
       badge: '鋼琴實作・延伸和弦',
       prompt: `請在鋼琴上點出 ${r.fullSymbol} 的所有組成音`,
-      subPrompt: `提示：可用三和弦拆解「${r.decompositionText}」來快速推算！`,
+      subPrompt: `提示：可用零重疊公式「${r.decompositionText}」快速推算！`,
       targetMidis: r.midis,
       answerMidis: r.midis,
       lowerMidis: r.lower.midis,
-      upperMidis: r.upper.midis,
+      upperMidis: r.extra ? [...r.upper.midis, r.extra.midi] : r.upper.midis,
       playbackMode: 'layered',
-      explanation: `${r.fullSymbol} ＝ ${r.notes.join(' - ')}，可拆解為 ${r.decompositionText}。`,
+      explanation: `${r.fullSymbol} ＝ ${r.notes.join(' - ')}，拆解為 ${r.decompositionText}（上方 ${r.upper.symbol} 拼出 ${r.recipe.upperColorDegrees}）。`,
     });
   }
 

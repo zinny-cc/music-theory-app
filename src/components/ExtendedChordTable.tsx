@@ -26,7 +26,7 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
 }) => {
   const [groupFilter, setGroupFilter] = useState<'all' | ExtensionGroup>('all');
   const [selectedRecipeId, setSelectedRecipeId] = useState<string>(initialRecipeId ?? 'maj7');
-  const [playStage, setPlayStage] = useState<'lower' | 'upper' | 'full' | null>(null);
+  const [playStage, setPlayStage] = useState<'lower' | 'upper' | 'extra' | 'full' | null>(null);
   const visualizerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -70,9 +70,11 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
 
     const showLower = playStage === null || playStage === 'lower' || playStage === 'full';
     const showUpper = playStage === null || playStage === 'upper' || playStage === 'full';
+    const showExtra = playStage === null || playStage === 'extra' || playStage === 'full';
 
     const lowerSet = new Set(activeChord.lower.midis);
     const upperSet = new Set(activeChord.upper.midis);
+    const extraMidi = activeChord.extra?.midi;
 
     if (showLower) {
       activeChord.lower.midis.forEach((m) => {
@@ -81,15 +83,18 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
     }
     if (showUpper) {
       activeChord.upper.midis.forEach((m) => {
-        h[m] = showLower && lowerSet.has(m) ? 'overlap' : 'upper';
+        h[m] = 'upper';
       });
     }
+    if (showExtra && extraMidi !== undefined) {
+      h[extraMidi] = 'root'; // Acid lime highlight for the top extension note (9 / b9 / #9)
+    }
 
-    // Label each note with its scale/chord degree (1, 3, 5, 7, 9, #11, 13)
     activeChord.midis.forEach((m, idx) => {
       if (
         (showLower && lowerSet.has(m)) ||
         (showUpper && upperSet.has(m)) ||
+        (showExtra && extraMidi === m) ||
         playStage === 'full' ||
         playStage === null
       ) {
@@ -112,11 +117,14 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
     }
   };
 
-  const handleLayeredDemo = () => {
+  const handleLayeredDemo = (chord = activeChord) => {
+    const upperPlusExtra = chord.extra
+      ? [...chord.upper.midis, chord.extra.midi]
+      : chord.upper.midis;
     audioEngine.playLayeredChord(
-      activeChord.lower.midis,
-      activeChord.upper.midis,
-      activeChord.midis,
+      chord.lower.midis,
+      upperPlusExtra,
+      chord.midis,
       (stage) => setPlayStage(stage),
     );
   };
@@ -131,7 +139,7 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
               12-Key Instant Transposition
             </p>
             <h3 className="font-display text-lg font-extrabold text-[#f2887b]">
-              選擇根音・全表即時轉調
+              選擇根音・全表即時轉調（100% 零重疊拆解）
             </h3>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -177,7 +185,7 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
         </div>
       </div>
 
-      {/* Featured Dual-Color Visualizer Card */}
+      {/* Featured Zero-Overlap Visualizer Card */}
       <div
         ref={visualizerRef}
         className="aura-card grain-overlay aura-coral rounded-3xl p-5 sm:p-6 space-y-5 scroll-mt-20"
@@ -212,6 +220,9 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
               <span className="px-3 py-1 rounded-full text-xs font-bold bg-black/45 text-white/80">
                 通式 {activeChord.recipe.formulaLabel}
               </span>
+              <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#48f0c8]/15 text-[#48f0c8] border border-[#48f0c8]/30">
+                ✓ 零重疊
+              </span>
             </div>
 
             <div className="flex flex-wrap items-baseline gap-3">
@@ -224,7 +235,7 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
               <span className="text-xs text-white/55">{activeChord.recipe.enName}</span>
             </div>
 
-            {/* Big Equation Visual Badge */}
+            {/* Zero-overlap Equation Visual Badge */}
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="button"
@@ -238,7 +249,8 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
                     : 'bg-[#9fa8ff]/20 text-[#b8bfff] border-[#9fa8ff]/50 hover:bg-[#9fa8ff]/35'
                 }`}
               >
-                下層：{formatSymbolDisplay(activeChord.lower.symbol)}{' '}
+                {activeChord.lower.quality === 'root' ? '根音：' : '下層：'}
+                {formatSymbolDisplay(activeChord.lower.symbol)}{' '}
                 <span className="text-xs opacity-80 font-semibold">
                   ({activeChord.lower.notes.map(formatNoteDisplay).join('-')})
                 </span>
@@ -258,25 +270,49 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
                     : 'bg-[#f2887b]/20 text-[#ffb0a6] border-[#f2887b]/50 hover:bg-[#f2887b]/35'
                 }`}
               >
-                上層：{formatSymbolDisplay(activeChord.upper.symbol)}{' '}
+                上方三和弦：{formatSymbolDisplay(activeChord.upper.symbol)}{' '}
                 <span className="text-xs opacity-80 font-semibold">
                   ({activeChord.upper.notes.map(formatNoteDisplay).join('-')})
                 </span>
               </button>
 
-              <span className="text-white/60 font-extrabold text-lg">=</span>
-
-              <span className="px-3.5 py-1.5 rounded-full text-sm font-extrabold bg-white/10 text-white border border-white/20">
-                {activeChord.notes.map(formatNoteDisplay).join(' · ')}
-              </span>
+              {activeChord.extra && (
+                <>
+                  <span className="text-white/60 font-extrabold text-lg">+</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlayStage('extra');
+                      audioEngine.playNote(activeChord.extra!.midi, 1.1, 0.25);
+                    }}
+                    className={`px-3.5 py-1.5 rounded-full text-sm font-extrabold border transition cursor-pointer ${
+                      playStage === 'extra'
+                        ? 'bg-[#cbef6c] text-black border-white scale-105'
+                        : 'bg-[#cbef6c]/20 text-[#cbef6c] border-[#cbef6c]/50 hover:bg-[#cbef6c]/35'
+                    }`}
+                  >
+                    {activeChord.extra.degree} 音：{formatNoteDisplay(activeChord.extra.note)}
+                  </button>
+                </>
+              )}
             </div>
+
+            {/* Color tones summary */}
+            <p className="text-xs sm:text-sm text-white/85 pt-0.5">
+              <span className="font-extrabold text-[#cbef6c]">
+                拼出色彩音：{activeChord.recipe.upperColorDegrees}
+              </span>
+              <span className="text-white/65 ml-1.5">
+                — {formatSymbolDisplay(activeChord.colorNoteText)}
+              </span>
+            </p>
           </div>
 
           {/* Playback Controls */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={handleLayeredDemo}
+              onClick={() => handleLayeredDemo(activeChord)}
               className="btn-pill-white px-5 py-2.5 text-xs sm:text-sm flex items-center gap-2 cursor-pointer"
             >
               <Layers className="w-4 h-4" />
@@ -296,22 +332,23 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
           </div>
         </div>
 
-        {/* 3-Octave Dual-Color Piano */}
+        {/* 3-Octave Zero-Overlap Color-Coded Piano */}
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs text-white/70">
             <div className="flex flex-wrap items-center gap-3">
               <span className="flex items-center gap-1.5">
                 <span className="w-3 h-3 rounded-full bg-[#9fa8ff] inline-block" />
-                下層基礎和弦 ({formatSymbolDisplay(activeChord.lower.symbol)})
+                {activeChord.lower.quality === 'root' ? '左手單音根音' : '左手基礎和弦'} (
+                {formatSymbolDisplay(activeChord.lower.symbol)})
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="w-3 h-3 rounded-full bg-[#f2887b] inline-block" />
-                上層疊加三和弦 ({formatSymbolDisplay(activeChord.upper.symbol)})
+                右手上方三和弦 ({formatSymbolDisplay(activeChord.upper.symbol)})
               </span>
-              {activeChord.overlapMidis.length > 0 && (
+              {activeChord.extra && (
                 <span className="flex items-center gap-1.5">
-                  <span className="w-3 h-3 rounded-full bg-gradient-to-r from-[#9fa8ff] via-[#48f0c8] to-[#f2887b] inline-block" />
-                  上下共同音
+                  <span className="w-3 h-3 rounded-full bg-[#cbef6c] inline-block" />
+                  上方延伸 {activeChord.extra.degree} 音 ({formatNoteDisplay(activeChord.extra.note)})
                 </span>
               )}
             </div>
@@ -321,7 +358,7 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
                 onClick={() => setPlayStage(null)}
                 className="text-[#cbef6c] underline cursor-pointer"
               >
-                顯示全部雙色
+                顯示全部顏色
               </button>
             )}
           </div>
@@ -337,30 +374,30 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
 
         {/* Voicing & Memory Tips */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-          {activeChord.recipe.altFormulaNote && (
+          {activeChord.altNoteText && (
             <div className="rounded-2xl bg-black/55 border border-white/10 p-3.5 text-white/80 leading-relaxed">
               <p className="font-bold text-[#48f0c8] mb-1 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" /> 延伸速記法
               </p>
-              {activeChord.recipe.altFormulaNote}
+              {formatSymbolDisplay(activeChord.altNoteText)}
             </div>
           )}
           <div className="rounded-2xl bg-black/55 border border-white/10 p-3.5 text-white/80 leading-relaxed">
-            <p className="font-bold text-[#cbef6c] mb-1">🎹 鋼琴實戰 Voicing 提示</p>
-            {activeChord.recipe.voicingTip}
+            <p className="font-bold text-[#cbef6c] mb-1">🎹 鋼琴實戰按法提示</p>
+            {formatSymbolDisplay(activeChord.voicingTipText)}
           </div>
         </div>
       </div>
 
-      {/* Quick Reference Table */}
+      {/* Quick Reference Table — matching user's 5-column memory structure */}
       <div className="aura-card grain-overlay rounded-3xl overflow-hidden">
         <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between">
           <div>
             <h3 className="font-display text-base sm:text-lg font-extrabold text-white">
-              {formatNoteDisplay(rootKey)} 根音・7 / 9 / 11 / 13 度和弦三和弦拆解總表
+              {formatNoteDisplay(rootKey)} 根音・7 / 9 / 11 / 13 度和弦零重疊拆解總表
             </h3>
             <p className="text-xs text-white/55 mt-0.5">
-              點擊任一列即可於上方鋼琴雙色拆解並試聽（共 {resolvedRows.length} 組）
+              點擊任一列即可於上方鋼琴亮燈並試聽（共 {resolvedRows.length} 組）
             </p>
           </div>
         </div>
@@ -369,11 +406,11 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="bg-black/45 text-[11px] uppercase tracking-wider text-white/55 border-b border-white/10">
-                <th className="py-3 px-4">和弦符號</th>
-                <th className="py-3 px-3">度數</th>
-                <th className="py-3 px-3">三和弦拆解（速記公式）</th>
-                <th className="py-3 px-3">音程級數</th>
-                <th className="py-3 px-3">實際組成音</th>
+                <th className="py-3 px-4">和弦</th>
+                <th className="py-3 px-3">完整和弦音</th>
+                <th className="py-3 px-3">拆解方式</th>
+                <th className="py-3 px-3">上方三和弦組成音</th>
+                <th className="py-3 px-3">拼出的色彩音</th>
                 <th className="py-3 px-4 text-right">試聽</th>
               </tr>
             </thead>
@@ -385,41 +422,49 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
                     key={row.recipe.id}
                     onClick={() => handleSelectRow(row.recipe.id, true)}
                     className={`cursor-pointer transition ${
-                      isSelected
-                        ? 'bg-[#f2887b]/15'
-                        : 'hover:bg-white/[0.04]'
+                      isSelected ? 'bg-[#f2887b]/15' : 'hover:bg-white/[0.04]'
                     }`}
                   >
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="font-extrabold text-base text-white">
                         {formatSymbolDisplay(row.fullSymbol)}
                       </div>
-                      <div className="text-xs text-white/50">{row.recipe.zhName}</div>
+                      <div className="text-xs text-white/50">
+                        {row.recipe.zhName} · {row.recipe.extensionGroup}度
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-3 whitespace-nowrap font-semibold text-xs text-white/85">
+                      {row.notes.map(formatNoteDisplay).join(' - ')}
                     </td>
                     <td className="py-3.5 px-3 whitespace-nowrap">
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-white/10 text-white/80">
-                        {row.recipe.extensionGroup}度
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-3 whitespace-nowrap">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-[#9fa8ff]/20 text-[#b8bfff] border border-[#9fa8ff]/35">
+                      <div className="flex items-center gap-1 flex-wrap">
+                        <span className="px-2 py-0.5 rounded-lg text-xs font-extrabold bg-[#9fa8ff]/20 text-[#b8bfff] border border-[#9fa8ff]/35">
                           {formatSymbolDisplay(row.lower.symbol)}
                         </span>
                         <span className="text-white/45 font-bold">+</span>
-                        <span className="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-[#f2887b]/20 text-[#ffb0a6] border border-[#f2887b]/35">
+                        <span className="px-2 py-0.5 rounded-lg text-xs font-extrabold bg-[#f2887b]/20 text-[#ffb0a6] border border-[#f2887b]/35">
                           {formatSymbolDisplay(row.upper.symbol)}
                         </span>
-                        <span className="text-[11px] text-white/45 ml-1">
-                          ({row.recipe.formulaLabel})
-                        </span>
+                        {row.extra && (
+                          <>
+                            <span className="text-white/45 font-bold">+</span>
+                            <span className="px-2 py-0.5 rounded-lg text-xs font-extrabold bg-[#cbef6c]/20 text-[#cbef6c] border border-[#cbef6c]/40">
+                              {formatNoteDisplay(row.extra.note)}
+                            </span>
+                          </>
+                        )}
                       </div>
                     </td>
-                    <td className="py-3.5 px-3 whitespace-nowrap font-mono text-xs text-white/75">
-                      {row.recipe.degrees.join(' - ')}
+                    <td className="py-3.5 px-3 whitespace-nowrap font-semibold text-xs text-[#ffb0a6]">
+                      {row.upper.notes.map(formatNoteDisplay).join(' - ')}
                     </td>
-                    <td className="py-3.5 px-3 whitespace-nowrap font-semibold text-xs text-[#cbef6c]">
-                      {row.notes.map(formatNoteDisplay).join(' · ')}
+                    <td className="py-3.5 px-3 min-w-[220px] max-w-[320px]">
+                      <div className="font-extrabold text-xs text-[#cbef6c]">
+                        {row.recipe.upperColorDegrees}
+                      </div>
+                      <div className="text-[11px] text-white/60 leading-snug mt-0.5">
+                        {formatSymbolDisplay(row.colorNoteText)}
+                      </div>
                     </td>
                     <td className="py-3.5 px-4 text-right whitespace-nowrap">
                       <button
@@ -427,15 +472,10 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
                         onClick={(e) => {
                           e.stopPropagation();
                           setSelectedRecipeId(row.recipe.id);
-                          audioEngine.playLayeredChord(
-                            row.lower.midis,
-                            row.upper.midis,
-                            row.midis,
-                            (st) => setPlayStage(st),
-                          );
+                          handleLayeredDemo(row);
                         }}
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-white/10 hover:bg-white hover:text-black transition cursor-pointer"
-                        title="分層試聽下層、上層與合體和弦"
+                        title="分層試聽下層、上方三和弦與合體和弦"
                       >
                         <Play className="w-3 h-3" />
                         分層播

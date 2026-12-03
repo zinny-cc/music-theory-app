@@ -211,10 +211,18 @@ export function buildBasicChord(
 
 export type ExtensionGroup = '7' | '9' | '11' | '13';
 
+export type LowerPartType = 'root' | BasicChordQuality;
+
 export interface SubChordSpec {
   rootDiatonicSteps: number;
-  rootSemitones: number; // exact semitone offset from main root (can be >= 12 for upper voicing)
-  quality: BasicChordQuality;
+  rootSemitones: number; // exact semitone offset from main root
+  quality: LowerPartType;
+}
+
+export interface ExtraExtensionSpec {
+  degree: string; // e.g. '9', 'b9', '#9'
+  diatonicSteps: number;
+  semitones: number;
 }
 
 export interface ExtendedChordRecipe {
@@ -226,9 +234,14 @@ export interface ExtendedChordRecipe {
   degrees: string[];
   semitones: number[]; // ascending voicing intervals from root
   diatonicSteps: number[];
-  formulaLabel: string; // e.g. "I + iii", "I + V", "Im + bVII", "Imaj7 + II"
+  formulaLabel: string; // e.g. "根音 + iii", "根音 + iii (+9)", "i + bVII", "Imaj7 + II"
   lower: SubChordSpec;
   upper: SubChordSpec;
+  extraExtension?: ExtraExtensionSpec;
+  /** Degrees contributed by the upper triad (e.g. "3 - 5 - maj7", "b7 - 9 - 11") */
+  upperColorDegrees: string;
+  /** Template describing how the upper triad + root (+ extra extension) forms the chord color */
+  colorNoteTemplate: string;
   altFormulaNote?: string;
   voicingTip: string;
 }
@@ -241,7 +254,7 @@ export const EXTENSION_GROUP_LABELS: Record<ExtensionGroup, string> = {
 };
 
 export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
-  // ==================== 7th Chords ====================
+  // ==================== 7th Chords (Root 1 + Upper Triad 3 = 4 notes, ZERO overlap) ====================
   {
     id: 'maj7',
     extensionGroup: '7',
@@ -251,11 +264,13 @@ export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
     degrees: ['1', '3', '5', '7'],
     semitones: [0, 4, 7, 11],
     diatonicSteps: [0, 2, 4, 6],
-    formulaLabel: 'I + iii',
-    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'maj' },
+    formulaLabel: '1 + iii',
+    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'root' },
     upper: { rootDiatonicSteps: 2, rootSemitones: 4, quality: 'min' },
-    altFormulaNote: '也可以想成：根音 + 三音起的小三和弦（例：C + Em）',
-    voicingTip: '左手彈根音或 1-5，右手彈三音起的小三和弦，音色立刻清透柔美。',
+    upperColorDegrees: '3 - 5 - maj7',
+    colorNoteTemplate: '搭上根音 {root}，零重疊構成完整 {full}',
+    altFormulaNote: '斜線速記：{upper}/{root}（左手彈單音 {root}，右手彈小三和弦 {upper}）',
+    voicingTip: '左手單按根音、右手按三音起的小三和弦，4 個音完全不重疊、音色立刻清透柔美。',
   },
   {
     id: '7',
@@ -266,11 +281,13 @@ export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
     degrees: ['1', '3', '5', 'b7'],
     semitones: [0, 4, 7, 10],
     diatonicSteps: [0, 2, 4, 6],
-    formulaLabel: 'I + iii°',
-    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'maj' },
+    formulaLabel: '1 + iii°',
+    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'root' },
     upper: { rootDiatonicSteps: 2, rootSemitones: 4, quality: 'dim' },
-    altFormulaNote: '上層的減三和弦正好包含 3 音與 b7 音的「三全音張力」',
-    voicingTip: '屬七的關鍵導向音是 3 音與 b7 音（Guide Tones），5 音實戰常可省略。',
+    upperColorDegrees: '3 - 5 - ♭7',
+    colorNoteTemplate: '搭上根音 {root}，減三和弦直接帶出屬七三全音張力',
+    altFormulaNote: '斜線速記：{upper}/{root}（左手單音 {root}，右手減三和弦 {upper}）',
+    voicingTip: '左手彈根音，右手彈三音起的減三和弦，4 個音零重疊且張力十足。',
   },
   {
     id: 'm7',
@@ -281,11 +298,13 @@ export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
     degrees: ['1', 'b3', '5', 'b7'],
     semitones: [0, 3, 7, 10],
     diatonicSteps: [0, 2, 4, 6],
-    formulaLabel: 'i + bIII',
-    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'min' },
+    formulaLabel: '1 + ♭III',
+    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'root' },
     upper: { rootDiatonicSteps: 2, rootSemitones: 3, quality: 'maj' },
-    altFormulaNote: '根音 + 關係大調三和弦（例：Am7 = A + C、Cm7 = Cm + Eb）',
-    voicingTip: '左手彈根音，右手直接彈上方小三度的大三和弦，最省力的小七配置！',
+    upperColorDegrees: '♭3 - 5 - ♭7',
+    colorNoteTemplate: '搭上根音 {root}，零重疊構成完整 {full}',
+    altFormulaNote: '斜線速記：{upper}/{root}（例：Gm7 = G + B♭、Am7 = A + C、Cm7 = C + E♭）',
+    voicingTip: '左手按根音、右手直接彈上方小三度（關係大調）的大三和弦，最省力的小七實戰按法！',
   },
   {
     id: 'mMaj7',
@@ -296,11 +315,13 @@ export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
     degrees: ['1', 'b3', '5', '7'],
     semitones: [0, 3, 7, 11],
     diatonicSteps: [0, 2, 4, 6],
-    formulaLabel: 'i + bIII+',
-    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'min' },
+    formulaLabel: '1 + ♭III+',
+    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'root' },
     upper: { rootDiatonicSteps: 2, rootSemitones: 3, quality: 'aug' },
-    altFormulaNote: '常見於和聲／旋律小調一級或電影懸疑結尾（007 經典和弦）',
-    voicingTip: '小三和弦疊上 b3 音起的增三和弦，產生神秘戲劇張力。',
+    upperColorDegrees: '♭3 - 5 - maj7',
+    colorNoteTemplate: '搭上根音 {root}，增三和弦營造神秘懸疑的小大七色彩',
+    altFormulaNote: '斜線速記：{upper}/{root}，常見於和聲／旋律小調一級與 007 電影結尾',
+    voicingTip: '左手按根音、右手按 ♭3 音起的增三和弦，立刻呈現戲劇張力。',
   },
   {
     id: 'm7b5',
@@ -311,11 +332,13 @@ export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
     degrees: ['1', 'b3', 'b5', 'b7'],
     semitones: [0, 3, 6, 10],
     diatonicSteps: [0, 2, 4, 6],
-    formulaLabel: 'i° + biii',
-    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'dim' },
+    formulaLabel: '1 + ♭iii',
+    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'root' },
     upper: { rootDiatonicSteps: 2, rootSemitones: 3, quality: 'min' },
-    altFormulaNote: '速記神技：左手根音 + 右手小三度上的小三和弦（例：Cm7b5 = C + Ebm）',
-    voicingTip: '小調 iiø7 - V7 - i 必備；也等於「上方小三度小六和弦的轉位」。',
+    upperColorDegrees: '♭3 - ♭5 - ♭7',
+    colorNoteTemplate: '搭上根音 {root}，上方小三度的小三和弦直接拼出半減七',
+    altFormulaNote: '斜線速記：{upper}/{root}（例：Bm7b5 = B + Dm、Cm7b5 = C + E♭m）',
+    voicingTip: '小調 iiø7 - V7 - i 必備；左手按根音、右手直接抓上方小三度的小三和弦！',
   },
   {
     id: 'dim7',
@@ -326,14 +349,16 @@ export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
     degrees: ['1', 'b3', 'b5', 'bb7'],
     semitones: [0, 3, 6, 9],
     diatonicSteps: [0, 2, 4, 6],
-    formulaLabel: 'i° + biii°',
-    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'dim' },
+    formulaLabel: '1 + ♭iii°',
+    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'root' },
     upper: { rootDiatonicSteps: 2, rootSemitones: 3, quality: 'dim' },
+    upperColorDegrees: '♭3 - ♭5 - ♭♭7',
+    colorNoteTemplate: '搭上根音 {root}，全由小三度對稱堆疊成減七和弦',
     altFormulaNote: '完全對稱！每相鄰兩音皆隔小三度（3 半音），四個轉位都是減七和弦。',
-    voicingTip: '全宇宙只有 3 組不同音高的減七和弦，極適合當半音經過和弦。',
+    voicingTip: '左手按根音、右手按上方小三度的減三和弦，全宇宙只有 3 組不同音高的減七和弦。',
   },
 
-  // ==================== 9th Chords ====================
+  // ==================== 9th Chords (Root 1 + Upper Triad 3 + 9th 1 = 5 notes, ZERO overlap) ====================
   {
     id: 'maj9',
     extensionGroup: '9',
@@ -343,11 +368,14 @@ export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
     degrees: ['1', '3', '5', '7', '9'],
     semitones: [0, 4, 7, 11, 14],
     diatonicSteps: [0, 2, 4, 6, 1],
-    formulaLabel: 'I + V',
-    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'maj' },
-    upper: { rootDiatonicSteps: 4, rootSemitones: 7, quality: 'maj' },
-    altFormulaNote: '也可看成 I + iii + V（C + Em + G），或根音 + iii7（C + Em7）',
-    voicingTip: '只重疊一個 5 音！左手彈大三和弦、右手彈五音上方的大三和弦，華麗又好按。',
+    formulaLabel: '1 + iii (+9)',
+    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'root' },
+    upper: { rootDiatonicSteps: 2, rootSemitones: 4, quality: 'min' },
+    extraExtension: { degree: '9', diatonicSteps: 1, semitones: 14 },
+    upperColorDegrees: '3 - 5 - maj7',
+    colorNoteTemplate: '搭上根音 {root} 與上方 9 音 {extra}，構成完整 {full}',
+    altFormulaNote: '右手把 {upper} 加上 9 音 {extra} 正好等於小七和弦（例：Cmaj9 = C + Em7）',
+    voicingTip: '沿用大七拆解「{root} + {upper}」，右手最高音多加一顆 9 音 {extra} 就完成！',
   },
   {
     id: '9',
@@ -358,11 +386,14 @@ export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
     degrees: ['1', '3', '5', 'b7', '9'],
     semitones: [0, 4, 7, 10, 14],
     diatonicSteps: [0, 2, 4, 6, 1],
-    formulaLabel: 'I + v',
-    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'maj' },
-    upper: { rootDiatonicSteps: 4, rootSemitones: 7, quality: 'min' },
-    altFormulaNote: '亦可記為：根音 + 三音半減七（例：C9 = C + Em7b5）',
-    voicingTip: 'Funk、R&B 與爵士靈魂色彩；實戰左手按 1-3-b7、右手按 5-9 或直接使用 v 小三和弦。',
+    formulaLabel: '1 + iii° (+9)',
+    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'root' },
+    upper: { rootDiatonicSteps: 2, rootSemitones: 4, quality: 'dim' },
+    extraExtension: { degree: '9', diatonicSteps: 1, semitones: 14 },
+    upperColorDegrees: '3 - 5 - ♭7',
+    colorNoteTemplate: '搭上根音 {root} 與 9 音 {extra}，形成屬九和弦色彩',
+    altFormulaNote: '右手 {upper} 加上 9 音 {extra} 正好等於半減七和弦（例：C9 = C + Em7b5）',
+    voicingTip: '沿用屬七拆解「{root} + {upper}」，再補上頂端 9 音 {extra}，Funk 與 R&B 超好用！',
   },
   {
     id: 'm9',
@@ -373,11 +404,14 @@ export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
     degrees: ['1', 'b3', '5', 'b7', '9'],
     semitones: [0, 3, 7, 10, 14],
     diatonicSteps: [0, 2, 4, 6, 1],
-    formulaLabel: 'i + v',
-    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'min' },
-    upper: { rootDiatonicSteps: 4, rootSemitones: 7, quality: 'min' },
-    altFormulaNote: '也可記成：根音 + bIIImaj7（例：Cm9 = C + Ebmaj7）',
-    voicingTip: '兩個小三和弦隔純五度疊加（Cm + Gm），是 Lo-Fi 與 City Pop 最愛和弦！',
+    formulaLabel: '1 + ♭III (+9)',
+    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'root' },
+    upper: { rootDiatonicSteps: 2, rootSemitones: 3, quality: 'maj' },
+    extraExtension: { degree: '9', diatonicSteps: 1, semitones: 14 },
+    upperColorDegrees: '♭3 - 5 - ♭7',
+    colorNoteTemplate: '搭上根音 {root} 與 9 音 {extra}，形成小九和弦色彩',
+    altFormulaNote: '右手 {upper} 加上 9 音 {extra} 正好等於大七和弦（例：Cm9 = C + E♭maj7）',
+    voicingTip: '沿用小七拆解「{root} + {upper}」，右手順手加上 9 音 {extra} 就是 Lo-Fi／City Pop 經典聲響！',
   },
   {
     id: 'mMaj9',
@@ -388,11 +422,14 @@ export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
     degrees: ['1', 'b3', '5', '7', '9'],
     semitones: [0, 3, 7, 11, 14],
     diatonicSteps: [0, 2, 4, 6, 1],
-    formulaLabel: 'i + V',
-    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'min' },
-    upper: { rootDiatonicSteps: 4, rootSemitones: 7, quality: 'maj' },
-    altFormulaNote: '小調主和弦 + 屬大三和弦（例：Cm + G），極具電影結尾張力',
-    voicingTip: '比起 m(maj7) 多了 9 音，讓 7 音與主音的衝突柔和許多。',
+    formulaLabel: '1 + ♭III+ (+9)',
+    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'root' },
+    upper: { rootDiatonicSteps: 2, rootSemitones: 3, quality: 'aug' },
+    extraExtension: { degree: '9', diatonicSteps: 1, semitones: 14 },
+    upperColorDegrees: '♭3 - 5 - maj7',
+    colorNoteTemplate: '搭上根音 {root} 與 9 音 {extra}，構成電影感小大九和弦',
+    altFormulaNote: '在 {root} + {upper} 的小大七結構上補入 9 音 {extra}，柔和並加深神秘層次',
+    voicingTip: '比起 m(maj7) 多了 9 音，讓大 7 音與主音的衝突柔和許多。',
   },
   {
     id: '7b9',
@@ -403,11 +440,14 @@ export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
     degrees: ['1', '3', '5', 'b7', 'b9'],
     semitones: [0, 4, 7, 10, 13],
     diatonicSteps: [0, 2, 4, 6, 1],
-    formulaLabel: 'I + v°',
-    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'maj' },
-    upper: { rootDiatonicSteps: 4, rootSemitones: 7, quality: 'dim' },
-    altFormulaNote: '爵士超實用速記：根音 + 三音減七和弦（例：C7b9 = C + Edim7）',
-    voicingTip: '小調 V7 → i 最具戲劇張力的屬和弦，b9 音自然下行半音解決到目標和弦的 5 音。',
+    formulaLabel: '1 + iii° (+♭9)',
+    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'root' },
+    upper: { rootDiatonicSteps: 2, rootSemitones: 4, quality: 'dim' },
+    extraExtension: { degree: '♭9', diatonicSteps: 1, semitones: 13 },
+    upperColorDegrees: '3 - 5 - ♭7',
+    colorNoteTemplate: '搭上根音 {root} 與 ♭9 音 {extra}（右手合起來正好是三音減七和弦）',
+    altFormulaNote: '若要直接帶出 ♭9 音 {extra}，右手直接按三音減七（例：C7♭9 = C + Edim7，或視聲部用 {extra}dim）',
+    voicingTip: '小調 V7 → i 最具張力的屬和弦，♭9 音 {extra} 自然下行半音解決到目標和弦 5 音。',
   },
   {
     id: '7sharp9',
@@ -418,14 +458,17 @@ export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
     degrees: ['1', '3', '5', 'b7', '#9'],
     semitones: [0, 4, 7, 10, 15],
     diatonicSteps: [0, 2, 4, 6, 1],
-    formulaLabel: 'I7 + bIII',
-    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: '7' },
-    upper: { rootDiatonicSteps: 2, rootSemitones: 15, quality: 'maj' },
-    altFormulaNote: '又稱 Hendrix Chord（同時包含大三音 3 與同音異名小三音 #9/b3）',
-    voicingTip: '把 #9 放在高音部與低音部的 3 音拉開距離（大七／增八度），就能彈出經典藍調搖滾味！',
+    formulaLabel: '1 + iii° (+♯9)',
+    lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'root' },
+    upper: { rootDiatonicSteps: 2, rootSemitones: 4, quality: 'dim' },
+    extraExtension: { degree: '♯9', diatonicSteps: 1, semitones: 15 },
+    upperColorDegrees: '3 - 5 - ♭7',
+    colorNoteTemplate: '搭上根音 {root} 與 ♯9 音 {extra}，形成藍調搖滾 Hendrix 色彩',
+    altFormulaNote: '同時包含大三音與同音異名小三音 ♯9（{extra}），把 {extra} 放最高音最對味',
+    voicingTip: '沿用屬七「{root} + {upper}」並在高音部加上 ♯9 音 {extra}，5 音完全零重疊！',
   },
 
-  // ==================== 11th Chords ====================
+  // ==================== 11th Chords (Lower Triad 3 + Upper Triad 3 = 6 notes, ZERO overlap) ====================
   {
     id: 'm11',
     extensionGroup: '11',
@@ -435,11 +478,13 @@ export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
     degrees: ['1', 'b3', '5', 'b7', '9', '11'],
     semitones: [0, 3, 7, 10, 14, 17],
     diatonicSteps: [0, 2, 4, 6, 1, 3],
-    formulaLabel: 'i + bVII',
+    formulaLabel: 'i + ♭VII',
     lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'min' },
     upper: { rootDiatonicSteps: 6, rootSemitones: 10, quality: 'maj' },
-    altFormulaNote: '零重疊音！左手小三和弦 + 右手下方全音大三和弦（例：Cm11 = Cm + Bb）',
-    voicingTip: '所有 11 和弦中最自然和諧的一種，直接雙手各抓一個三和弦即可完成 6 音滿配。',
+    upperColorDegrees: '♭7 - 9 - 11',
+    colorNoteTemplate: '搭上下層 {lower}（1-♭3-5），雙三和弦零重疊拼出完整 6 音',
+    altFormulaNote: '超好記！左手小三和弦 {lower} + 右手下方全音大三和弦 {upper}',
+    voicingTip: '所有 11 和弦中最自然和諧的一種，雙手各抓一個三和弦即可完成 6 音滿配。',
   },
   {
     id: '11',
@@ -450,11 +495,13 @@ export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
     degrees: ['1', '3', '5', 'b7', '9', '11'],
     semitones: [0, 4, 7, 10, 14, 17],
     diatonicSteps: [0, 2, 4, 6, 1, 3],
-    formulaLabel: 'I + bVII',
+    formulaLabel: 'I + ♭VII',
     lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'maj' },
     upper: { rootDiatonicSteps: 6, rootSemitones: 10, quality: 'maj' },
-    altFormulaNote: '流行／福音超常見簡化：省略大 3 音變成斜線和弦 bVII / I（例：Bb/C = C9sus4）',
-    voicingTip: '因為自然 11 音與大 3 音呈小九度衝突，實戰上常省去大 3 音彈成 9sus4 聲響。',
+    upperColorDegrees: '♭7 - 9 - 11',
+    colorNoteTemplate: '搭上下層 {lower}（1-3-5）；實戰常省大 3 音改彈斜線 {upper}/{root}',
+    altFormulaNote: '流行／福音常見簡化：省略大 3 音變成 {upper}/{root}（即 9sus4）',
+    voicingTip: '左手 {lower} + 右手 {upper} 零重疊；實戰常省略大 3 音避免與自然 11 音衝突。',
   },
   {
     id: 'maj9sharp11',
@@ -468,8 +515,10 @@ export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
     formulaLabel: 'I + vii',
     lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'maj' },
     upper: { rootDiatonicSteps: 6, rootSemitones: 11, quality: 'min' },
-    altFormulaNote: '零重疊音！左手大三和弦 + 右手下方半音小三和弦（例：Cmaj9#11 = C + Bm）',
-    voicingTip: 'Lydian 色彩核心和弦！#11 化解了自然 11 音與大三音的衝突，清澈又開闊。',
+    upperColorDegrees: 'maj7 - 9 - ♯11',
+    colorNoteTemplate: '搭上下層 {lower}（1-3-5），零重疊展現 Lydian 夢幻色彩',
+    altFormulaNote: '超好記！左手大三和弦 {lower} + 右手下方半音小三和弦 {upper}',
+    voicingTip: 'Lydian 核心和弦！♯11 化解了自然 11 音與大三音的衝突，清澈又開闊。',
   },
   {
     id: 'maj11',
@@ -483,8 +532,10 @@ export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
     formulaLabel: 'I + vii°',
     lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'maj' },
     upper: { rootDiatonicSteps: 6, rootSemitones: 11, quality: 'dim' },
-    altFormulaNote: '理論完整結構為 I + vii°（例：C + B°）；實戰較常改用 maj9#11 或省去 3 音',
-    voicingTip: '自然 11 音 (F) 與大 3 音 (E) 容易打架，若保留 3 音需將 11 音放在高八度。',
+    upperColorDegrees: 'maj7 - 9 - 11',
+    colorNoteTemplate: '搭上下層 {lower}（1-3-5），零重疊構成理論完整大十一和弦',
+    altFormulaNote: '實戰上因為自然 11 音會與大 3 音衝突，較常改用 maj9♯11（{lower} + 小三和弦）',
+    voicingTip: '若保留大 3 音，彈奏時務必讓右手 11 音保持在高八度。',
   },
   {
     id: '9sharp11',
@@ -495,14 +546,16 @@ export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
     degrees: ['1', '3', '5', 'b7', '9', '#11'],
     semitones: [0, 4, 7, 10, 14, 18],
     diatonicSteps: [0, 2, 4, 6, 1, 3],
-    formulaLabel: 'I + bVII+',
+    formulaLabel: 'I + ♭VII+',
     lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'maj' },
     upper: { rootDiatonicSteps: 6, rootSemitones: 10, quality: 'aug' },
-    altFormulaNote: '零重疊音！對應 Lydian Dominant 音階（例：C9#11 = C + Bb+）',
-    voicingTip: '帶有爵士與融合樂的微醺漂浮感，極常用於三全音代理屬和弦（bII7#11）。',
+    upperColorDegrees: '♭7 - 9 - ♯11',
+    colorNoteTemplate: '搭上下層 {lower}（1-3-5），對應 Lydian Dominant 爵士色彩',
+    altFormulaNote: '零重疊雙三和弦：左手 {lower} + 右手下方全音增三和弦 {upper}',
+    voicingTip: '帶有爵士與融合樂的微醺漂浮感，極常用於三全音代理屬和弦。',
   },
 
-  // ==================== 13th Chords ====================
+  // ==================== 13th Chords (Lower 7th 4 + Upper Triad 3 = 7 notes, ZERO overlap) ====================
   {
     id: 'maj13',
     extensionGroup: '13',
@@ -515,8 +568,10 @@ export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
     formulaLabel: 'Imaj7 + ii',
     lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'maj7' },
     upper: { rootDiatonicSteps: 1, rootSemitones: 14, quality: 'min' },
-    altFormulaNote: '零重疊音！包含大調全 7 音（三和弦連拆：I + iii + ii，例：C + Em + Dm）',
-    voicingTip: '實際彈奏時通常會省略避免音 11（與 3 音衝突）和 5 音，只留 1-3-7-9-13。',
+    upperColorDegrees: '9 - 11 - 13',
+    colorNoteTemplate: '搭上下層 {lower}（1-3-5-7），一次補齊所有延伸音（實戰常省 11 音）',
+    altFormulaNote: '左手 {lower} + 右手上方全音小三和弦 {upper}，零重疊涵蓋大調全 7 音',
+    voicingTip: '實際彈奏時常省略避免音 11（與 3 音衝突）和 5 音，只留 1-3-7-9-13。',
   },
   {
     id: 'maj13sharp11',
@@ -530,8 +585,10 @@ export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
     formulaLabel: 'Imaj7 + II',
     lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'maj7' },
     upper: { rootDiatonicSteps: 1, rootSemitones: 14, quality: 'maj' },
-    altFormulaNote: '爵士超級公式！左手 Imaj7 + 右手上方大二度大三和弦（例：Cmaj7 + D）',
-    voicingTip: '沒有任何避免音！7 個音全彈都極度璀璨寬廣，是終極 Lydian 大結局和弦。',
+    upperColorDegrees: '9 - ♯11 - 13',
+    colorNoteTemplate: '搭上下層 {lower}（1-3-5-7），7 音零避免音、終極璀璨 Lydian 聲響',
+    altFormulaNote: '爵士超級公式：左手 {lower} + 右手上方全音大三和弦 {upper}',
+    voicingTip: '沒有任何避免音！7 個音全彈都極度璀璨寬廣，是終極大結局和弦。',
   },
   {
     id: '13',
@@ -545,8 +602,10 @@ export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
     formulaLabel: 'I7 + ii',
     lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: '7' },
     upper: { rootDiatonicSteps: 1, rootSemitones: 14, quality: 'min' },
-    altFormulaNote: '完整 7 音＝Mixolydian 全音階（例：C13 = C7 + Dm；實戰省 11 音只彈 1-3-b7-9-13）',
-    voicingTip: '爵士必學 Voicing：左手彈 1-b7（或 3-b7），右手按 3-13-9（如 E-A-D）立刻出味！',
+    upperColorDegrees: '9 - 11 - 13',
+    colorNoteTemplate: '搭上下層 {lower}（1-3-5-♭7），涵蓋 Mixolydian 完整 7 音',
+    altFormulaNote: '左手 {lower} + 右手上方全音小三和弦 {upper}（實戰常省略 11 音）',
+    voicingTip: '爵士省音實戰：左手彈 1-♭7（或 3-♭7），右手按 3-13-9 立刻出味！',
   },
   {
     id: '13sharp11',
@@ -560,7 +619,9 @@ export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
     formulaLabel: 'I7 + II',
     lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: '7' },
     upper: { rootDiatonicSteps: 1, rootSemitones: 14, quality: 'maj' },
-    altFormulaNote: '超經典 Upper Structure Triad：左手屬七 (3-b7) + 右手全音上大三和弦（例：C7 + D）',
+    upperColorDegrees: '9 - ♯11 - 13',
+    colorNoteTemplate: '搭上下層 {lower}（1-3-5-♭7），經典爵士屬和弦上層結構',
+    altFormulaNote: '超經典 Upper Structure：左手 {lower} + 右手上方全音大三和弦 {upper}',
     voicingTip: '爵士鋼琴手最愛的屬和弦上層結構之一，直接記憶「屬七 + 上方全音大三和弦」。',
   },
   {
@@ -575,17 +636,25 @@ export const EXTENDED_CHORD_RECIPES: ExtendedChordRecipe[] = [
     formulaLabel: 'im7 + ii',
     lower: { rootDiatonicSteps: 0, rootSemitones: 0, quality: 'm7' },
     upper: { rootDiatonicSteps: 1, rootSemitones: 14, quality: 'min' },
-    altFormulaNote: '等於 Dorian 全 7 音（三和弦連拆：i + bIII + ii，例：Cm + Eb + Dm）',
-    voicingTip: '極具現代爵士與 Neo-Soul 質感，左手按 im7（或 1-b7-b3），右手彈上方全音小三和弦！',
+    upperColorDegrees: '9 - 11 - 13',
+    colorNoteTemplate: '搭上下層 {lower}（1-♭3-5-♭7），零重疊涵蓋 Dorian 完整 7 音',
+    altFormulaNote: '左手 {lower} + 右手上方全音小三和弦 {upper}，現代爵士與 Neo-Soul 最愛',
+    voicingTip: '左手按小七和弦，右手直接彈上方全音小三和弦，7 個音完全零重疊！',
   },
 ];
 
 export interface ResolvedSubChord {
   rootName: string;
-  quality: BasicChordQuality;
+  quality: LowerPartType;
   symbol: string;
   notes: string[];
   midis: number[];
+}
+
+export interface ResolvedExtraExtension {
+  degree: string;
+  note: string;
+  midi: number;
 }
 
 export interface ResolvedExtendedChord {
@@ -596,8 +665,14 @@ export interface ResolvedExtendedChord {
   midis: number[];
   lower: ResolvedSubChord;
   upper: ResolvedSubChord;
+  extra?: ResolvedExtraExtension;
   overlapMidis: number[];
-  decompositionText: string; // e.g. "C + Em"
+  /** Clean short formula e.g. "C + Em", "G + Bb", "C + Em (+D)", "Cm + Bb", "Cmaj7 + D" */
+  decompositionText: string;
+  /** Resolved explanation of the color tones contributed */
+  colorNoteText: string;
+  altNoteText?: string;
+  voicingTipText: string;
 }
 
 export function getExtendedRecipeById(id: string): ExtendedChordRecipe {
@@ -626,12 +701,24 @@ export function resolveExtendedChord(
       mod12(spec.rootSemitones),
       true,
     );
-    const def = BASIC_CHORDS[spec.quality];
     const subBaseMidi = rootMidi + spec.rootSemitones;
+
+    if (spec.quality === 'root') {
+      return {
+        rootName: subRoot,
+        quality: 'root',
+        symbol: subRoot,
+        notes: [subRoot],
+        midis: [subBaseMidi],
+      };
+    }
+
+    const def = BASIC_CHORDS[spec.quality];
     const subNotes = def.semitones.map((s, i) =>
       transposeNoteName(subRoot, def.diatonicSteps[i], s, true),
     );
     const subMidis = def.semitones.map((s) => subBaseMidi + s);
+
     return {
       rootName: subRoot,
       quality: spec.quality,
@@ -644,19 +731,51 @@ export function resolveExtendedChord(
   const lower = resolveSub(recipe.lower);
   const upper = resolveSub(recipe.upper);
 
-  const lowerSet = new Set(lower.midis);
-  const overlapMidis = upper.midis.filter((m) => lowerSet.has(m));
+  let extra: ResolvedExtraExtension | undefined;
+  if (recipe.extraExtension) {
+    const ext = recipe.extraExtension;
+    extra = {
+      degree: ext.degree,
+      note: transposeNoteName(rootName, ext.diatonicSteps, ext.semitones, true),
+      midi: rootMidi + ext.semitones,
+    };
+  }
+
+  // Check pairwise overlaps across lower, upper, and extra
+  const seen = new Set<number>();
+  const overlapMidis: number[] = [];
+  for (const m of [...lower.midis, ...upper.midis, ...(extra ? [extra.midi] : [])]) {
+    if (seen.has(m)) overlapMidis.push(m);
+    else seen.add(m);
+  }
+
+  const fullSymbol = `${rootName}${recipe.suffix}`;
+  const decompositionText = extra
+    ? `${lower.symbol} + ${upper.symbol} (+${extra.note})`
+    : `${lower.symbol} + ${upper.symbol}`;
+
+  const fillTemplate = (tpl: string): string =>
+    tpl
+      .replace(/\{root\}/g, rootName)
+      .replace(/\{full\}/g, fullSymbol)
+      .replace(/\{lower\}/g, lower.symbol)
+      .replace(/\{upper\}/g, upper.symbol)
+      .replace(/\{extra\}/g, extra?.note ?? '');
 
   return {
     recipe,
     rootName,
-    fullSymbol: `${rootName}${recipe.suffix}`,
+    fullSymbol,
     notes,
     midis,
     lower,
     upper,
+    extra,
     overlapMidis,
-    decompositionText: `${lower.symbol} + ${upper.symbol}`,
+    decompositionText,
+    colorNoteText: fillTemplate(recipe.colorNoteTemplate),
+    altNoteText: recipe.altFormulaNote ? fillTemplate(recipe.altFormulaNote) : undefined,
+    voicingTipText: fillTemplate(recipe.voicingTip),
   };
 }
 
