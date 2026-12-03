@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest';
+import {
+  TWELVE_KEYS,
+  areEnharmonic,
+  noteToMidi,
+  transposeNoteName,
+} from './notes';
+import { buildIntervalNotes } from './intervals';
+import {
+  MAJOR_SCALE_DEGREES,
+  NATURAL_MINOR_SCALE_DEGREES,
+  SCALES,
+  buildScale,
+} from './scales';
+import {
+  EXTENDED_CHORD_RECIPES,
+  buildBasicChord,
+  pitchClassSet,
+  resolveExtendedChord,
+} from './chords';
+import { CIRCLE_OF_FIFTHS, getDiatonicChords } from './circleOfFifths';
+import { resolveProgression } from './progressions';
+
+describe('notes & enharmonic transposition', () => {
+  it('spells diatonic intervals accurately', () => {
+    expect(transposeNoteName('C', 2, 3)).toBe('Eb');
+    expect(transposeNoteName('F#', 6, 11)).toBe('E#');
+    expect(transposeNoteName('Db', 3, 5)).toBe('Gb');
+    expect(transposeNoteName('G', 6, 11)).toBe('F#');
+  });
+
+  it('computes MIDI numbers accurately', () => {
+    expect(noteToMidi('C', 4)).toBe(60);
+    expect(noteToMidi('A', 4)).toBe(69);
+    expect(noteToMidi('F#', 3)).toBe(54);
+    expect(noteToMidi('Gb', 3)).toBe(54);
+    expect(areEnharmonic('F#', 'Gb')).toBe(true);
+  });
+});
+
+describe('intervals', () => {
+  it('builds intervals accurately from any root', () => {
+    const m6 = buildIntervalNotes('Eb', 'M6', 4);
+    expect(m6.targetName).toBe('C');
+    expect(m6.targetMidi - m6.rootMidi).toBe(9);
+  });
+});
+
+describe('scales & scale degrees', () => {
+  it('includes all 7 scale degree names for major and natural minor', () => {
+    expect(MAJOR_SCALE_DEGREES.map((d) => d.zhName)).toEqual([
+      '主音',
+      '上主音',
+      '中音',
+      '下屬音',
+      '屬音',
+      '下中音',
+      '導音',
+    ]);
+    expect(NATURAL_MINOR_SCALE_DEGREES[6].zhName).toBe('下主音');
+    expect(NATURAL_MINOR_SCALE_DEGREES[6].enName).toBe('Subtonic');
+  });
+
+  it('builds C major, C harmonic minor, and C melodic minor accurately', () => {
+    expect(buildScale('C', 'major').notes).toEqual(['C', 'D', 'E', 'F', 'G', 'A', 'B']);
+    expect(buildScale('C', 'natural-minor').notes).toEqual(['C', 'D', 'Eb', 'F', 'G', 'Ab', 'Bb']);
+    expect(buildScale('C', 'harmonic-minor').notes).toEqual(['C', 'D', 'Eb', 'F', 'G', 'Ab', 'B']);
+    expect(buildScale('C', 'melodic-minor').notes).toEqual(['C', 'D', 'Eb', 'F', 'G', 'A', 'B']);
+    expect(buildScale('D', 'dorian').notes).toEqual(['D', 'E', 'F', 'G', 'A', 'B', 'C']);
+    expect(buildScale('F', 'lydian').notes).toEqual(['F', 'G', 'A', 'B', 'C', 'D', 'E']);
+  });
+
+  it('builds every defined scale across all 12 keys without error', () => {
+    for (const root of TWELVE_KEYS) {
+      for (const scale of SCALES) {
+        const built = buildScale(root, scale.id);
+        expect(built.notes.length).toBe(scale.semitones.length);
+      }
+    }
+  });
+});
+
+describe('basic chords & inversions', () => {
+  it('computes inversions and slash notation correctly', () => {
+    const c1st = buildBasicChord('C', 'maj', 1, 4);
+    expect(c1st.slashSymbol).toBe('C/E');
+    expect(c1st.bassNote).toBe('E');
+    expect(c1st.midis[0] < c1st.midis[1] && c1st.midis[1] < c1st.midis[2]).toBe(true);
+
+    const g7Third = buildBasicChord('G', '7', 3, 4);
+    expect(g7Third.slashSymbol).toBe('G7/F');
+    expect(g7Third.bassNote).toBe('F');
+  });
+});
+
+describe('extended chords (7/9/11/13) & triad-stacking decompositions', () => {
+  it('verifies Cmaj7 = C + Em, Cmaj9 = C + G, Cm11 = Cm + Bb, Cmaj13#11 = Cmaj7 + D', () => {
+    expect(resolveExtendedChord('C', 'maj7').decompositionText).toBe('C + Em');
+    expect(resolveExtendedChord('C', 'maj9').decompositionText).toBe('C + G');
+    expect(resolveExtendedChord('C', 'm11').decompositionText).toBe('Cm + Bb');
+    expect(resolveExtendedChord('C', 'maj13sharp11').decompositionText).toBe('Cmaj7 + D');
+    expect(resolveExtendedChord('C', '13').decompositionText).toBe('C7 + Dm');
+  });
+
+  it('guarantees exact pitch-class equality for lower ∪ upper across ALL 22 recipes and ALL 12 roots', () => {
+    for (const root of TWELVE_KEYS) {
+      for (const recipe of EXTENDED_CHORD_RECIPES) {
+        const resolved = resolveExtendedChord(root, recipe.id);
+        const fullSet = pitchClassSet(resolved.midis);
+        const unionSet = pitchClassSet([...resolved.lower.midis, ...resolved.upper.midis]);
+        expect(unionSet).toEqual(fullSet);
+      }
+    }
+  });
+});
+
+describe('circle of fifths & progressions', () => {
+  it('has 12 unique positions with accurate key signatures and diatonic chords', () => {
+    expect(CIRCLE_OF_FIFTHS).toHaveLength(12);
+    const dMajor = getDiatonicChords('D', 'major');
+    expect(dMajor.map((c) => c.triadSymbol)).toEqual(['D', 'Em', 'F#m', 'G', 'A', 'Bm', 'C#°']);
+    expect(dMajor[4].degreeInfo.zhName).toBe('屬音');
+    expect(dMajor[4].degreeInfo.harmonicFunction).toBe('D');
+  });
+
+  it('transposes Jazz ii7-V7-Imaj7 in G major accurately', () => {
+    const jazzG = resolveProgression('G', 'jazz-251');
+    expect(jazzG.chords.map((c) => c.symbol)).toEqual(['Am7', 'D7', 'Gmaj7']);
+  });
+});

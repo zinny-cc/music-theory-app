@@ -1,0 +1,628 @@
+import {
+  buildBasicChord,
+  buildIntervalNotes,
+  buildScale,
+  getDiatonicChords,
+  resolveExtendedChord,
+  resolveProgression,
+  type BasicChordQuality,
+} from '../theory';
+
+export type TopicId = 'intervals' | 'scales' | 'chords' | 'extended' | 'degrees';
+
+export interface TopicMeta {
+  id: TopicId;
+  zhTitle: string;
+  enSubtitle: string;
+  description: string;
+  accentHex: string;
+  auraClass: string;
+}
+
+export const TOPICS: TopicMeta[] = [
+  {
+    id: 'extended',
+    zhTitle: '7/9/11/13 拆解',
+    enSubtitle: 'Extended Chords & Triads',
+    description: '延伸和弦組成與「三和弦疊加」速記（如 Cmaj7 = C + Em）',
+    accentHex: '#f2887b',
+    auraClass: 'aura-coral',
+  },
+  {
+    id: 'scales',
+    zhTitle: '音階與調號',
+    enSubtitle: 'Scales, Modes & Keys',
+    description: '大小調、三種小調、七大教會調式與五度圈調號',
+    accentHex: '#a1a8ff',
+    auraClass: 'aura-lavender',
+  },
+  {
+    id: 'degrees',
+    zhTitle: '音級與和聲進行',
+    enSubtitle: 'Degrees, Functions & ii-V-I',
+    description: '主音～導音／下主音、T/SD/D 和聲功能與經典進行',
+    accentHex: '#cbef6c',
+    auraClass: 'aura-lime-ring',
+  },
+  {
+    id: 'chords',
+    zhTitle: '和弦與轉位',
+    enSubtitle: 'Triads, 7ths & Inversions',
+    description: '三和弦／七和弦組成、低音轉位與斜線和弦實作',
+    accentHex: '#f2887b',
+    auraClass: 'aura-coral-top',
+  },
+  {
+    id: 'intervals',
+    zhTitle: '音程感訓練',
+    enSubtitle: 'Intervals & Distances',
+    description: '大小完全增減音程辨識、半音公式與鋼琴推算',
+    accentHex: '#cbef6c',
+    auraClass: 'aura-emerald',
+  },
+];
+
+export type QuizInteraction = 'choice' | 'piano';
+
+export interface QuizCard {
+  id: string;
+  topic: TopicId;
+  interaction: QuizInteraction;
+  badge: string;
+  prompt: string;
+  subPrompt?: string;
+  /** Choice mode */
+  options?: string[];
+  correctOption?: string;
+  /** Piano input mode */
+  targetMidis?: number[];
+  requireExactBass?: boolean; // true for chord inversions
+  /** Visual / audio helpers */
+  previewMidis?: number[]; // Played & optionally shown before answering
+  showPreviewOnPiano?: boolean;
+  answerMidis: number[]; // Played & highlighted after answering
+  lowerMidis?: number[]; // Optional dual-color lower triad on reveal
+  upperMidis?: number[]; // Optional dual-color upper triad on reveal
+  playbackMode?: 'chord' | 'arpeggio' | 'layered' | 'progression';
+  progressionChords?: number[][];
+  explanation: string;
+}
+
+function buildDeck(): QuizCard[] {
+  const cards: QuizCard[] = [];
+
+  // =========================================================================
+  // 1. EXTENDED CHORDS & TRIAD-STACKING (7 / 9 / 11 / 13)
+  // =========================================================================
+  const decompChoiceSpecs: Array<{
+    id: string;
+    root: string;
+    recipeId: string;
+    distractors: string[];
+  }> = [
+    { id: 'ext-cmaj7', root: 'C', recipeId: 'maj7', distractors: ['C + E', 'C + G', 'Cm + Em'] },
+    { id: 'ext-fmaj7', root: 'F', recipeId: 'maj7', distractors: ['F + A', 'F + C', 'Fm + Am'] },
+    { id: 'ext-gm7', root: 'G', recipeId: 'm7', distractors: ['Gm + Bm', 'G + Bb', 'Gm + D'] },
+    { id: 'ext-dm7', root: 'D', recipeId: 'm7', distractors: ['Dm + Fm', 'D + F', 'Dm + A'] },
+    { id: 'ext-cmaj9', root: 'C', recipeId: 'maj9', distractors: ['C + Gm', 'C + Em', 'C + F'] },
+    { id: 'ext-fmaj9', root: 'F', recipeId: 'maj9', distractors: ['F + Cm', 'F + Am', 'F + Bb'] },
+    { id: 'ext-c9', root: 'C', recipeId: '9', distractors: ['C + G', 'Cm + Gm', 'C + Bb'] },
+    { id: 'ext-cm9', root: 'C', recipeId: 'm9', distractors: ['Cm + G', 'C + Gm', 'Cm + Bb'] },
+    { id: 'ext-am9', root: 'A', recipeId: 'm9', distractors: ['Am + E', 'A + Em', 'Am + G'] },
+    { id: 'ext-cm11', root: 'C', recipeId: 'm11', distractors: ['Cm + B', 'Cm + Gm', 'C + Bb'] },
+    { id: 'ext-dm11', root: 'D', recipeId: 'm11', distractors: ['Dm + C#', 'Dm + Am', 'D + C'] },
+    { id: 'ext-cmaj9s11', root: 'C', recipeId: 'maj9sharp11', distractors: ['C + Bb', 'C + B°', 'C + G'] },
+    { id: 'ext-cmaj13s11', root: 'C', recipeId: 'maj13sharp11', distractors: ['Cmaj7 + Dm', 'C7 + D', 'Cmaj7 + G'] },
+    { id: 'ext-g13', root: 'G', recipeId: '13', distractors: ['G7 + A', 'Gmaj7 + Am', 'G7 + D'] },
+    { id: 'ext-c13s11', root: 'C', recipeId: '13sharp11', distractors: ['C7 + Dm', 'Cmaj7 + D', 'C7 + Bb'] },
+    { id: 'ext-dm13', root: 'D', recipeId: 'm13', distractors: ['Dm7 + E', 'D7 + Em', 'Dm7 + A'] },
+  ];
+
+  for (const spec of decompChoiceSpecs) {
+    const r = resolveExtendedChord(spec.root, spec.recipeId, 3);
+    cards.push({
+      id: spec.id,
+      topic: 'extended',
+      interaction: 'choice',
+      badge: `${r.recipe.extensionGroup} 度和弦拆解`,
+      prompt: `${r.fullSymbol} 可以拆解成哪兩個和弦疊加？`,
+      subPrompt: `組成音：${r.notes.join(' - ')}（通式 ${r.recipe.formulaLabel}）`,
+      options: [r.decompositionText, ...spec.distractors],
+      correctOption: r.decompositionText,
+      answerMidis: r.midis,
+      lowerMidis: r.lower.midis,
+      upperMidis: r.upper.midis,
+      playbackMode: 'layered',
+      explanation: `${r.fullSymbol}（${r.recipe.zhName}）＝ ${r.lower.symbol}（${r.lower.notes.join('-')}）＋ ${r.upper.symbol}（${r.upper.notes.join('-')}）。${r.recipe.voicingTip}`,
+    });
+  }
+
+  // Reverse synthesis questions: given Lower + Upper -> what extended chord?
+  const synthesisSpecs: Array<{ id: string; root: string; recipeId: string; distractors: string[] }> = [
+    { id: 'ext-syn-gmaj9', root: 'G', recipeId: 'maj9', distractors: ['G9', 'Gm9', 'Gmaj7'] },
+    { id: 'ext-syn-em11', root: 'E', recipeId: 'm11', distractors: ['E11', 'Em9', 'Em7'] },
+    { id: 'ext-syn-f13s11', root: 'F', recipeId: '13sharp11', distractors: ['Fmaj13#11', 'F13', 'F9'] },
+  ];
+  for (const spec of synthesisSpecs) {
+    const r = resolveExtendedChord(spec.root, spec.recipeId, 3);
+    cards.push({
+      id: spec.id,
+      topic: 'extended',
+      interaction: 'choice',
+      badge: '三和弦疊加辨識',
+      prompt: `左手彈 ${r.lower.symbol} ＋ 右手彈 ${r.upper.symbol}，合起來是什麼和弦？`,
+      subPrompt: `通式：${r.recipe.formulaLabel}`,
+      options: [r.fullSymbol, ...spec.distractors],
+      correctOption: r.fullSymbol,
+      previewMidis: r.midis,
+      answerMidis: r.midis,
+      lowerMidis: r.lower.midis,
+      upperMidis: r.upper.midis,
+      playbackMode: 'layered',
+      explanation: `${r.lower.symbol} + ${r.upper.symbol} 組合出 ${r.notes.join(' - ')}，正是 ${r.fullSymbol}（${r.recipe.zhName}）！`,
+    });
+  }
+
+  // Piano-input extended chord construction
+  const pianoExtSpecs = [
+    { id: 'ext-piano-cmaj7', root: 'C', recipeId: 'maj7' },
+    { id: 'ext-piano-dm9', root: 'D', recipeId: 'm9' },
+    { id: 'ext-piano-fmaj9', root: 'F', recipeId: 'maj9' },
+  ];
+  for (const spec of pianoExtSpecs) {
+    const r = resolveExtendedChord(spec.root, spec.recipeId, 4);
+    cards.push({
+      id: spec.id,
+      topic: 'extended',
+      interaction: 'piano',
+      badge: '鋼琴實作・延伸和弦',
+      prompt: `請在鋼琴上點出 ${r.fullSymbol} 的所有組成音`,
+      subPrompt: `提示：可用三和弦拆解「${r.decompositionText}」來快速推算！`,
+      targetMidis: r.midis,
+      answerMidis: r.midis,
+      lowerMidis: r.lower.midis,
+      upperMidis: r.upper.midis,
+      playbackMode: 'layered',
+      explanation: `${r.fullSymbol} ＝ ${r.notes.join(' - ')}，可拆解為 ${r.decompositionText}。`,
+    });
+  }
+
+  // =========================================================================
+  // 2. SCALES, MINOR TYPES, MODES & KEY SIGNATURES
+  // =========================================================================
+  const scaleChoiceCards: QuizCard[] = [
+    {
+      id: 'sc-harmonic-minor-rule',
+      topic: 'scales',
+      interaction: 'choice',
+      badge: '三大核心小調',
+      prompt: '和聲小調（Harmonic Minor）與自然小調相比，改變了哪一個音？',
+      options: ['升第 7 音（成為導音）', '升第 6、7 音', '降第 2 音', '升第 4 音'],
+      correctOption: '升第 7 音（成為導音）',
+      answerMidis: buildScale('A', 'harmonic-minor', 4).midis,
+      playbackMode: 'arpeggio',
+      explanation: '和聲小調將自然小調的第 7 音升半音（如 A 和聲小調的 G → G#），產生導音與強烈的 V7 屬和弦。',
+    },
+    {
+      id: 'sc-melodic-minor-rule',
+      topic: 'scales',
+      interaction: 'choice',
+      badge: '三大核心小調',
+      prompt: '旋律小調上行（爵士旋律小調）的音程公式是什麼？',
+      options: ['1 - 2 - b3 - 4 - 5 - 6 - 7', '1 - 2 - b3 - 4 - 5 - b6 - 7', '1 - 2 - b3 - 4 - 5 - 6 - b7', '1 - b2 - b3 - 4 - 5 - b6 - b7'],
+      correctOption: '1 - 2 - b3 - 4 - 5 - 6 - 7',
+      answerMidis: buildScale('C', 'melodic-minor', 4).midis,
+      playbackMode: 'arpeggio',
+      explanation: '旋律小調上行升第 6、7 音，速記法就是「大調音階只降第 3 音」！（古典下行會還原為自然小調）',
+    },
+    {
+      id: 'sc-dorian-char',
+      topic: 'scales',
+      interaction: 'choice',
+      badge: '教會調式特徵音',
+      prompt: 'Dorian（多利安）調式相較於自然小調，最關鍵的特徵音是？',
+      options: ['還原大六度（6 音）', '降二度（b2 音）', '升四度（#4 音）', '大七度（7 音）'],
+      correctOption: '還原大六度（6 音）',
+      answerMidis: buildScale('D', 'dorian', 4).midis,
+      playbackMode: 'arpeggio',
+      explanation: 'Dorian 公式為 1-2-b3-4-5-6-b7，多了明亮的大六度（自然小調是 b6），極適合 m7 / m9 / m13 和弦。',
+    },
+    {
+      id: 'sc-lydian-char',
+      topic: 'scales',
+      interaction: 'choice',
+      badge: '教會調式特徵音',
+      prompt: 'Lydian（利底亞）調式相較於大調音階，改變了哪個音？',
+      options: ['升第 4 音（#4）', '降第 7 音（b7）', '降第 3 音（b3）', '升第 5 音（#5）'],
+      correctOption: '升第 4 音（#4）',
+      answerMidis: buildScale('F', 'lydian', 4).midis,
+      playbackMode: 'arpeggio',
+      explanation: 'Lydian = 大調升 4 音（1-2-3-#4-5-6-7），完美搭配 maj9#11 與 maj13#11 和弦！',
+    },
+    {
+      id: 'sc-mixolydian-char',
+      topic: 'scales',
+      interaction: 'choice',
+      badge: '教會調式特徵音',
+      prompt: 'Mixolydian（混合利底亞）調式相較於大調音階，特徵音是什麼？',
+      options: ['降第 7 音（b7）', '升第 4 音（#4）', '降第 6 音（b6）', '降第 2 音（b2）'],
+      correctOption: '降第 7 音（b7）',
+      answerMidis: buildScale('G', 'mixolydian', 4).midis,
+      playbackMode: 'arpeggio',
+      explanation: 'Mixolydian = 大調降 7 音（1-2-3-4-5-6-b7），是屬七／屬九／屬十三和弦的對應音階。',
+    },
+    {
+      id: 'sc-keysig-3sharp',
+      topic: 'scales',
+      interaction: 'choice',
+      badge: '五度圈與調號',
+      prompt: '3 個升記號（F#, C#, G#）對應哪一組關係大小調？',
+      options: ['A 大調 / F# 小調', 'D 大調 / B 小調', 'E 大調 / C# 小調', 'Eb 大調 / C 小調'],
+      correctOption: 'A 大調 / F# 小調',
+      answerMidis: buildScale('A', 'major', 4).midis,
+      playbackMode: 'arpeggio',
+      explanation: '最後一個升記號 G# 往上一個半音就是大調主音 A；A 往下小三度為關係小調 F# 小調。',
+    },
+    {
+      id: 'sc-keysig-3flat',
+      topic: 'scales',
+      interaction: 'choice',
+      badge: '五度圈與調號',
+      prompt: '3 個降記號（Bb, Eb, Ab）對應哪一組關係大小調？',
+      options: ['Eb 大調 / C 小調', 'Bb 大調 / G 小調', 'Ab 大調 / F 小調', 'F 大調 / D 小調'],
+      correctOption: 'Eb 大調 / C 小調',
+      answerMidis: buildScale('Eb', 'major', 4).midis,
+      playbackMode: 'arpeggio',
+      explanation: '降記號調速記：倒數第二個降記號即為大調主音（Bb, Eb, Ab → Eb 大調），往下小三度即 C 小調！',
+    },
+    {
+      id: 'sc-keysig-4sharp',
+      topic: 'scales',
+      interaction: 'choice',
+      badge: '五度圈與調號',
+      prompt: 'E 大調共有幾個升記號？',
+      options: ['4 個（F#, C#, G#, D#）', '3 個（F#, C#, G#）', '5 個（F#, C#, G#, D#, A#）', '2 個（F#, C#）'],
+      correctOption: '4 個（F#, C#, G#, D#）',
+      answerMidis: buildScale('E', 'major', 4).midis,
+      playbackMode: 'arpeggio',
+      explanation: '沿五度圈順時針 C(0) → G(1) → D(2) → A(3) → E(4)，最後一個升記號是導音 D#。',
+    },
+    {
+      id: 'sc-phrygian-char',
+      topic: 'scales',
+      interaction: 'choice',
+      badge: '教會調式特徵音',
+      prompt: 'Phrygian（弗里吉安）與 Locrian（洛克里安）調式共通的暗黑特徵音是？',
+      options: ['降二度（b2）', '大六度（6）', '升四度（#4）', '大七度（7）'],
+      correctOption: '降二度（b2）',
+      answerMidis: buildScale('E', 'phrygian', 4).midis,
+      playbackMode: 'arpeggio',
+      explanation: 'Phrygian (1-b2-b3-4-5-b6-b7) 與 Locrian (1-b2-b3-4-b5-b6-b7) 都有標誌性的半音開頭 b2！',
+    },
+    {
+      id: 'sc-piano-gmajor',
+      topic: 'scales',
+      interaction: 'piano',
+      badge: '鋼琴實作・音階',
+      prompt: '請在鋼琴上點出 G 大調音階的 7 個組成音',
+      subPrompt: '提示：G 大調只有 1 個升記號（F#）',
+      targetMidis: buildScale('G', 'major', 4).midis.slice(0, 7),
+      answerMidis: buildScale('G', 'major', 4).midis,
+      playbackMode: 'arpeggio',
+      explanation: 'G 大調音階為 G - A - B - C - D - E - F#。',
+    },
+    {
+      id: 'sc-piano-c-harmonic',
+      topic: 'scales',
+      interaction: 'piano',
+      badge: '鋼琴實作・小調',
+      prompt: '請在鋼琴上點出 C 和聲小調的 7 個組成音',
+      subPrompt: '提示：C 自然小調（Eb, Ab, Bb）再把第 7 音升半音！',
+      targetMidis: buildScale('C', 'harmonic-minor', 4).midis.slice(0, 7),
+      answerMidis: buildScale('C', 'harmonic-minor', 4).midis,
+      playbackMode: 'arpeggio',
+      explanation: 'C 和聲小調為 C - D - Eb - F - G - Ab - B（Bb 升為導音 B）。',
+    },
+  ];
+  cards.push(...scaleChoiceCards);
+
+  // =========================================================================
+  // 3. SCALE DEGREES (主音～導音/下主音), FUNCTIONS (T/SD/D) & PROGRESSIONS
+  // =========================================================================
+  const gMaj = getDiatonicChords('G', 'major', 4);
+  const dMaj = getDiatonicChords('D', 'major', 4);
+  const fMaj = getDiatonicChords('F', 'major', 4);
+  const aMin = getDiatonicChords('A', 'minor', 4);
+  const jazzC = resolveProgression('C', 'jazz-251', 3);
+  const jazzG = resolveProgression('G', 'jazz-251', 3);
+  const popF = resolveProgression('F', 'pop-axis', 3);
+  const royalC = resolveProgression('C', 'royal-road', 3);
+  const min251A = resolveProgression('A', 'minor-251', 3);
+
+  cards.push(
+    {
+      id: 'deg-subdominant-meaning',
+      topic: 'degrees',
+      interaction: 'choice',
+      badge: '音級名稱記憶',
+      prompt: '音階第 4 級「下屬音（Subdominant）」之所以叫下屬音，是因為？',
+      options: ['它位於主音「往下」純五度的位置', '它比屬音低半音', '它總是小三和弦', '它是全調最不穩定的音'],
+      correctOption: '它位於主音「往下」純五度的位置',
+      answerMidis: [60, 65, 67],
+      playbackMode: 'arpeggio',
+      explanation: '屬音 (5 級) 在主音上方純五度；下屬音 (4 級) 則是主音下方純五度（如 C 往上五度是 G，往下五度是 F）。',
+    },
+    {
+      id: 'deg-g-submediant',
+      topic: 'degrees',
+      interaction: 'choice',
+      badge: '音級名稱推算',
+      prompt: 'G 大調的「下中音（Submediant，第 6 級）」是哪個音？',
+      options: ['E', 'B', 'C', 'F#'],
+      correctOption: 'E',
+      answerMidis: gMaj[5].triadMidis,
+      playbackMode: 'chord',
+      explanation: 'G 大調音階為 G-A-B-C-D-E-F#，第 6 級下中音為 E（同時也是關係小調 E 小調的主音）。',
+    },
+    {
+      id: 'deg-d-leading',
+      topic: 'degrees',
+      interaction: 'choice',
+      badge: '音級名稱推算',
+      prompt: 'D 大調的「導音（Leading Tone，第 7 級）」是哪個音？',
+      options: ['C#', 'C', 'B', 'A'],
+      correctOption: 'C#',
+      answerMidis: [dMaj[6].noteMidi, dMaj[0].noteMidi + 12],
+      playbackMode: 'arpeggio',
+      explanation: '導音距離主音只有半音，D 往下半音即 C#，具有強烈的向上解決傾向（C# → D）。',
+    },
+    {
+      id: 'deg-minor-subtonic',
+      topic: 'degrees',
+      interaction: 'choice',
+      badge: '導音 vs 下主音',
+      prompt: '在 A 自然小調中，第 7 音 G 距離主音 A 是一個全音，它的專有名稱是？',
+      options: ['下主音 (Subtonic)', '導音 (Leading Tone)', '上主音 (Supertonic)', '下中音 (Submediant)'],
+      correctOption: '下主音 (Subtonic)',
+      answerMidis: [aMin[6].noteMidi, aMin[0].noteMidi + 12],
+      playbackMode: 'arpeggio',
+      explanation: '距主音半音才叫「導音 (Leading Tone)」（如和聲小調的 G#）；距主音全音則稱「下主音 (Subtonic)」。',
+    },
+    {
+      id: 'deg-f-supertonic',
+      topic: 'degrees',
+      interaction: 'choice',
+      badge: '音級名稱推算',
+      prompt: 'F 大調的「上主音（Supertonic，第 2 級）」與其順階三和弦是？',
+      options: ['G（Gm 和弦，ii）', 'Bb（Bb 和弦，IV）', 'A（Am 和弦，iii）', 'C（C 和弦，V）'],
+      correctOption: 'G（Gm 和弦，ii）',
+      answerMidis: fMaj[1].triadMidis,
+      playbackMode: 'chord',
+      explanation: 'F 大調第 2 級上主音是 G，大調二級順階和弦為小三和弦 Gm（屬於下屬功能 SD）。',
+    },
+    {
+      id: 'deg-func-dominant',
+      topic: 'degrees',
+      interaction: 'choice',
+      badge: '三大和聲功能',
+      prompt: '大調順階和弦中，哪兩級屬於張力最強的「屬功能（Dominant, D）」？',
+      options: ['V 與 vii°', 'IV 與 ii', 'I、vi 與 iii', 'ii 與 vi'],
+      correctOption: 'V 與 vii°',
+      answerMidis: buildBasicChord('G', '7', 0, 4).midis,
+      playbackMode: 'chord',
+      explanation: 'V (V7) 與 vii° (viiø7) 都包含導音（第 7 音）且形成三全音張力，強烈傾向解決回主功能 I。',
+    },
+    {
+      id: 'deg-func-sd',
+      topic: 'degrees',
+      interaction: 'choice',
+      badge: '三大和聲功能',
+      prompt: '在 C 大調中，屬於「下屬功能（Subdominant, SD）」的一組和弦是？',
+      options: ['F (IV) 與 Dm (ii)', 'C (I) 與 Am (vi)', 'G (V) 與 B° (vii°)', 'Em (iii) 與 G (V)'],
+      correctOption: 'F (IV) 與 Dm (ii)',
+      answerMidis: buildBasicChord('F', 'maj7', 0, 4).midis,
+      playbackMode: 'chord',
+      explanation: 'IV (F) 與 ii (Dm) 共享兩個組成音（F 與 A），都擔任「離開主音、導向屬和弦」的下屬功能。',
+    },
+    {
+      id: 'deg-prog-jazz-g',
+      topic: 'degrees',
+      interaction: 'choice',
+      badge: '和弦進行轉調',
+      prompt: 'G 大調的爵士經典「ii7 - V7 - Imaj7」對應哪三個和弦？',
+      options: ['Am7 - D7 - Gmaj7', 'Bm7 - E7 - Gmaj7', 'Cm7 - D7 - Gmaj7', 'Am7 - Dmaj7 - G7'],
+      correctOption: 'Am7 - D7 - Gmaj7',
+      answerMidis: jazzG.chords[0].midis,
+      progressionChords: jazzG.chords.map((c) => c.midis),
+      playbackMode: 'progression',
+      explanation: 'G 大調：ii7 = Am7（下屬 SD）→ V7 = D7（屬 D）→ Imaj7 = Gmaj7（主 T）。',
+    },
+    {
+      id: 'deg-prog-pop-f',
+      topic: 'degrees',
+      interaction: 'choice',
+      badge: '和弦進行轉調',
+      prompt: 'F 大調的流行四和弦「I - V - vi - IV」對應哪一組和弦？',
+      options: ['F - C - Dm - Bb', 'F - C - Dm - B', 'F - Bb - Dm - C', 'F - G - Am - Bb'],
+      correctOption: 'F - C - Dm - Bb',
+      answerMidis: popF.chords[0].midis,
+      progressionChords: popF.chords.map((c) => c.midis),
+      playbackMode: 'progression',
+      explanation: 'F 大調有 1 個降記號 Bb，因此 IV 級是 Bb，vi 級是 Dm：F - C - Dm - Bb。',
+    },
+    {
+      id: 'deg-prog-royal-c',
+      topic: 'degrees',
+      interaction: 'choice',
+      badge: '和弦進行識別',
+      prompt: 'C 大調的日系王道進行「IVmaj7 - V7 - iii7 - vi7」對應？',
+      options: ['Fmaj7 - G7 - Em7 - Am7', 'Dm7 - G7 - Cmaj7 - Am7', 'Fmaj7 - Em7 - Dm7 - Cmaj7', 'Cmaj7 - G7 - Am7 - Fmaj7'],
+      correctOption: 'Fmaj7 - G7 - Em7 - Am7',
+      answerMidis: royalC.chords[0].midis,
+      progressionChords: royalC.chords.map((c) => c.midis),
+      playbackMode: 'progression',
+      explanation: '王道進行以 IVmaj7 溫暖開場，V7 推向 iii7 再五度下行至 vi7，充滿動漫與日系流行浪漫感。',
+    },
+    {
+      id: 'deg-prog-minor-251',
+      topic: 'degrees',
+      interaction: 'choice',
+      badge: '小調二五一',
+      prompt: 'A 小調的「iiø7 - V7 - im7」對應哪三個和弦？',
+      options: ['Bm7b5 - E7 - Am7', 'Bm7 - Em7 - Am7', 'Bdim7 - E7 - Amaj7', 'Dm7b5 - E7 - Am7'],
+      correctOption: 'Bm7b5 - E7 - Am7',
+      answerMidis: min251A.chords[0].midis,
+      progressionChords: min251A.chords.map((c) => c.midis),
+      playbackMode: 'progression',
+      explanation: '小調二級為半減七 (Bm7b5)，五級借用和聲小調的導音 G# 形成屬七 (E7)，強烈解決回 Am7！',
+    },
+    {
+      id: 'deg-prog-jazz-c-func',
+      topic: 'degrees',
+      interaction: 'choice',
+      badge: '和聲功能流程',
+      prompt: '「ii7 - V7 - Imaj7（Dm7 - G7 - Cmaj7）」依序對應哪三種和聲功能？',
+      options: ['下屬 (SD) → 屬 (D) → 主 (T)', '主 (T) → 下屬 (SD) → 屬 (D)', '屬 (D) → 下屬 (SD) → 主 (T)', '主 (T) → 屬 (D) → 下屬 (SD)'],
+      correctOption: '下屬 (SD) → 屬 (D) → 主 (T)',
+      answerMidis: jazzC.chords[0].midis,
+      progressionChords: jazzC.chords.map((c) => c.midis),
+      playbackMode: 'progression',
+      explanation: 'ii7 是最典型的下屬代理，推動到屬和弦 V7 累積張力，最後穩穩解決回主和弦 Imaj7。',
+    },
+  );
+
+  // =========================================================================
+  // 4. TRIADS, 7TH CHORDS & INVERSIONS
+  // =========================================================================
+  const invChoiceSpecs: Array<{
+    id: string;
+    root: string;
+    quality: BasicChordQuality;
+    inv: number;
+    distractors: string[];
+  }> = [
+    { id: 'ch-inv-ce', root: 'C', quality: 'maj', inv: 1, distractors: ['C 原位', 'C/G（第二轉位）', 'Em 原位'] },
+    { id: 'ch-inv-fg', root: 'G', quality: 'maj', inv: 2, distractors: ['G/B（第一轉位）', 'D 原位', 'G 原位'] },
+    { id: 'ch-inv-g7f', root: 'G', quality: '7', inv: 3, distractors: ['G7/B（第一轉位）', 'G7/D（第二轉位）', 'Fmaj7 原位'] },
+    { id: 'ch-inv-dm7a', root: 'D', quality: 'm7', inv: 2, distractors: ['Dm7/F（第一轉位）', 'Dm7/C（第三轉位）', 'Am7 原位'] },
+    { id: 'ch-inv-fsharp-m7', root: 'F#', quality: 'm7', inv: 0, distractors: ['F#m7b5 原位', 'F#7 原位', 'Amaj7 原位'] },
+  ];
+
+  for (const spec of invChoiceSpecs) {
+    const built = buildBasicChord(spec.root, spec.quality, spec.inv, 4);
+    const label = spec.inv === 0 ? `${built.symbol} 原位` : `${built.slashSymbol}（${built.inversionZh.split(' ')[0]}）`;
+    cards.push({
+      id: spec.id,
+      topic: 'chords',
+      interaction: 'choice',
+      badge: '和弦與轉位辨識',
+      prompt: `觀察鋼琴亮起的音符（最低音為 ${built.bassNote}），這是哪一個和弦與轉位？`,
+      subPrompt: `組成音由低到高：${built.notes.join(' - ')}`,
+      options: [label, ...spec.distractors],
+      correctOption: label,
+      previewMidis: built.midis,
+      showPreviewOnPiano: true,
+      answerMidis: built.midis,
+      playbackMode: 'chord',
+      explanation: `組成音 ${built.notes.join('-')} 屬於 ${built.symbol}，因最低音是 ${built.bassNote}，記作 ${built.slashSymbol}（${built.inversionZh}）。`,
+    });
+  }
+
+  // Piano-input basic chord & inversion drills
+  const pianoChordSpecs: Array<{ id: string; root: string; quality: BasicChordQuality; inv: number }> = [
+    { id: 'ch-piano-c1st', root: 'C', quality: 'maj', inv: 1 },
+    { id: 'ch-piano-fm2nd', root: 'F', quality: 'min', inv: 2 },
+    { id: 'ch-piano-bm7b5', root: 'B', quality: 'm7b5', inv: 0 },
+    { id: 'ch-piano-g71st', root: 'G', quality: '7', inv: 1 },
+    { id: 'ch-piano-ebmaj7', root: 'Eb', quality: 'maj7', inv: 0 },
+  ];
+
+  for (const spec of pianoChordSpecs) {
+    const built = buildBasicChord(spec.root, spec.quality, spec.inv, 4);
+    cards.push({
+      id: spec.id,
+      topic: 'chords',
+      interaction: 'piano',
+      badge: spec.inv === 0 ? '鋼琴實作・和弦' : '鋼琴實作・轉位',
+      prompt: `請在鋼琴上按出 ${built.slashSymbol}（${built.inversionZh}）`,
+      subPrompt: spec.inv > 0 ? `注意：最低音必須按 ${built.bassNote}！` : undefined,
+      targetMidis: built.midis,
+      requireExactBass: spec.inv > 0,
+      answerMidis: built.midis,
+      playbackMode: 'chord',
+      explanation: `${built.slashSymbol} 由低到高為 ${built.notes.join(' - ')}（${built.inversionZh}）。`,
+    });
+  }
+
+  // =========================================================================
+  // 5. INTERVALS
+  // =========================================================================
+  const intervalSpecs: Array<{
+    id: string;
+    root: string;
+    intervalId: string;
+    mode: QuizInteraction;
+    distractors?: string[];
+  }> = [
+    { id: 'int-c-m3', root: 'C', intervalId: 'm3', mode: 'choice', distractors: ['大三度 (M3)', '大二度 (M2)', '完全四度 (P4)'] },
+    { id: 'int-d-M3', root: 'D', intervalId: 'M3', mode: 'choice', distractors: ['小三度 (m3)', '完全四度 (P4)', '增四度 (TT)'] },
+    { id: 'int-f-TT', root: 'F', intervalId: 'TT', mode: 'choice', distractors: ['完全四度 (P4)', '完全五度 (P5)', '大三度 (M3)'] },
+    { id: 'int-g-M6', root: 'G', intervalId: 'M6', mode: 'choice', distractors: ['小六度 (m6)', '小七度 (m7)', '完全五度 (P5)'] },
+    { id: 'int-a-m7', root: 'A', intervalId: 'm7', mode: 'choice', distractors: ['大七度 (M7)', '大六度 (M6)', '完全八度 (P8)'] },
+    { id: 'int-eb-M7', root: 'Eb', intervalId: 'M7', mode: 'choice', distractors: ['小七度 (m7)', '大六度 (M6)', '完全八度 (P8)'] },
+    { id: 'int-piano-eb-M6', root: 'Eb', intervalId: 'M6', mode: 'piano' },
+    { id: 'int-piano-d-P5', root: 'D', intervalId: 'P5', mode: 'piano' },
+    { id: 'int-piano-f-M3', root: 'F', intervalId: 'M3', mode: 'piano' },
+    { id: 'int-piano-g-m7', root: 'G', intervalId: 'm7', mode: 'piano' },
+  ];
+
+  for (const spec of intervalSpecs) {
+    const built = buildIntervalNotes(spec.root, spec.intervalId, 4);
+    if (spec.mode === 'choice') {
+      const answerLabel = `${built.interval.zhName.split('（')[0]} (${built.interval.shortName})`;
+      cards.push({
+        id: spec.id,
+        topic: 'intervals',
+        interaction: 'choice',
+        badge: '音程辨識',
+        prompt: `${built.rootName} 向上到 ${built.targetName} 是什麼音程？`,
+        subPrompt: `可點擊播放聆聽，或觀察鋼琴鍵上的半音距離`,
+        options: [answerLabel, ...(spec.distractors ?? [])],
+        correctOption: answerLabel,
+        previewMidis: [built.rootMidi, built.targetMidi],
+        showPreviewOnPiano: true,
+        answerMidis: [built.rootMidi, built.targetMidi],
+        playbackMode: 'arpeggio',
+        explanation: `${built.rootName} → ${built.targetName} 相距 ${built.interval.semitones} 個半音，為 ${built.interval.zhName}（${built.interval.enName}）。${built.interval.mnemonic}。`,
+      });
+    } else {
+      cards.push({
+        id: spec.id,
+        topic: 'intervals',
+        interaction: 'piano',
+        badge: '鋼琴實作・音程',
+        prompt: `請在鋼琴上同時按出 ${built.rootName} 與它向上的「${built.interval.zhName} (${built.interval.shortName})」`,
+        subPrompt: `提示：相距 ${built.interval.semitones} 個半音`,
+        targetMidis: [built.rootMidi, built.targetMidi],
+        previewMidis: [built.rootMidi],
+        answerMidis: [built.rootMidi, built.targetMidi],
+        playbackMode: 'arpeggio',
+        explanation: `${built.rootName} 向上 ${built.interval.semitones} 個半音是 ${built.targetName}（${built.interval.zhName}）。`,
+      });
+    }
+  }
+
+  return cards;
+}
+
+export const ALL_CARDS: QuizCard[] = buildDeck();
+
+export function getCardsByTopic(topic: TopicId): QuizCard[] {
+  return ALL_CARDS.filter((c) => c.topic === topic);
+}
+
+export function getTopicMeta(topic: TopicId): TopicMeta {
+  const found = TOPICS.find((t) => t.id === topic);
+  if (!found) throw new Error(`Unknown topic: ${topic}`);
+  return found;
+}
