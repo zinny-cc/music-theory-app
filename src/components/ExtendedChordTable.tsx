@@ -74,7 +74,7 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
 
     const lowerSet = new Set(activeChord.lower.midis);
     const upperSet = new Set(activeChord.upper.midis);
-    const extraMidi = activeChord.extra?.midi;
+    const extraSet = new Set(activeChord.extra?.midis ?? []);
 
     if (showLower) {
       activeChord.lower.midis.forEach((m) => {
@@ -86,15 +86,17 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
         h[m] = 'upper';
       });
     }
-    if (showExtra && extraMidi !== undefined) {
-      h[extraMidi] = 'root'; // Acid lime highlight for the top extension note (9 / b9 / #9)
+    if (showExtra && activeChord.extra) {
+      activeChord.extra.midis.forEach((m) => {
+        h[m] = 'root'; // Acid lime highlight for upper extensions (9 / 11 / 13)
+      });
     }
 
     activeChord.midis.forEach((m, idx) => {
       if (
         (showLower && lowerSet.has(m)) ||
         (showUpper && upperSet.has(m)) ||
-        (showExtra && extraMidi === m) ||
+        (showExtra && extraSet.has(m)) ||
         playStage === 'full' ||
         playStage === null
       ) {
@@ -119,7 +121,7 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
 
   const handleLayeredDemo = (chord = activeChord) => {
     const upperPlusExtra = chord.extra
-      ? [...chord.upper.midis, chord.extra.midi]
+      ? [...chord.upper.midis, ...chord.extra.midis]
       : chord.upper.midis;
     audioEngine.playLayeredChord(
       chord.lower.midis,
@@ -283,7 +285,7 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
                     type="button"
                     onClick={() => {
                       setPlayStage('extra');
-                      audioEngine.playNote(activeChord.extra!.midi, 1.1, 0.25);
+                      audioEngine.playChord(activeChord.extra!.midis, 1.15);
                     }}
                     className={`px-3.5 py-1.5 rounded-full text-sm font-extrabold border transition cursor-pointer ${
                       playStage === 'extra'
@@ -291,7 +293,13 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
                         : 'bg-[#cbef6c]/20 text-[#cbef6c] border-[#cbef6c]/50 hover:bg-[#cbef6c]/35'
                     }`}
                   >
-                    {activeChord.extra.degree} 音：{formatNoteDisplay(activeChord.extra.note)}
+                    {activeChord.extra.isTriad ? '頂層三和弦：' : `延伸 ${activeChord.extra.degreesLabel} 音：`}
+                    {formatSymbolDisplay(activeChord.extra.label)}
+                    {activeChord.extra.isTriad && (
+                      <span className="text-xs opacity-80 font-semibold ml-1">
+                        ({activeChord.extra.notes.map(formatNoteDisplay).join('-')})
+                      </span>
+                    )}
                   </button>
                 </>
               )}
@@ -348,7 +356,8 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
               {activeChord.extra && (
                 <span className="flex items-center gap-1.5">
                   <span className="w-3 h-3 rounded-full bg-[#cbef6c] inline-block" />
-                  上方延伸 {activeChord.extra.degree} 音 ({formatNoteDisplay(activeChord.extra.note)})
+                  {activeChord.extra.isTriad ? '頂層延伸三和弦' : `頂層延伸 ${activeChord.extra.degreesLabel} 音`} (
+                  {formatSymbolDisplay(activeChord.extra.label)})
                 </span>
               )}
             </div>
@@ -449,7 +458,7 @@ export const ExtendedChordTable: React.FC<ExtendedChordTableProps> = ({
                           <>
                             <span className="text-white/45 font-bold">+</span>
                             <span className="px-2 py-0.5 rounded-lg text-xs font-extrabold bg-[#cbef6c]/20 text-[#cbef6c] border border-[#cbef6c]/40">
-                              {formatNoteDisplay(row.extra.note)}
+                              {formatSymbolDisplay(row.extra.label)}
                             </span>
                           </>
                         )}

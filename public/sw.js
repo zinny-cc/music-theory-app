@@ -1,4 +1,4 @@
-const CACHE_NAME = 'harmonia-pwa-v3';
+const CACHE_NAME = 'harmonia-pwa-v4';
 
 const CORE_ASSETS = [
   './',
