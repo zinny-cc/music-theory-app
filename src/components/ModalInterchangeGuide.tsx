@@ -97,7 +97,7 @@ export const ModalInterchangeGuide: React.FC<ModalInterchangeGuideProps> = ({
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/50 border border-white/15 text-xs font-extrabold text-[#a1a8ff]">
             <BookOpen className="w-3.5 h-3.5" />
-            樂理進階篇章・Modal Interchange
+            STEP 08・Modal Interchange 調式互換
           </div>
           <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
             什麼是調式互換（借用和弦）？

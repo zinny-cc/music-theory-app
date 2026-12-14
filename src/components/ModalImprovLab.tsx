@@ -119,7 +119,7 @@ export const ModalImprovLab: React.FC<ModalImprovLabProps> = ({
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/50 border border-white/15 text-xs font-extrabold text-[#cbef6c]">
             <BookOpen className="w-3.5 h-3.5" />
-            STEP 08・Modal Thinking &amp; Improvisation
+            STEP 09・Modal Thinking &amp; Improvisation
           </div>
           <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
             調式思維與即興實戰工作台

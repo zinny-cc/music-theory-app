@@ -8,7 +8,6 @@ import {
   TWELVE_KEYS,
   buildScale,
   formatNoteDisplay,
-  type ScaleCategory,
   type StandardKey,
 } from '../theory';
 import { audioEngine } from '../audio/synth';
@@ -20,41 +19,29 @@ interface ScaleReferenceTableProps {
   onJumpToChord?: (recipeId: string) => void;
 }
 
-const MODE_BRIGHTNESS_SPECTRUM = [
-  { id: 'lydian', label: 'Lydian', zh: '最亮・夢幻', char: '♯4', delta: '基準 (+1♯)', mood: 'major' as const },
-  { id: 'ionian', label: 'Ionian', zh: '標準大調', char: '♮4', delta: '♯4 → ♮4', mood: 'major' as const },
-  { id: 'mixolydian', label: 'Mixolydian', zh: '暖酷藍調', char: '♭7', delta: '7 → ♭7', mood: 'major' as const },
-  { id: 'dorian', label: 'Dorian', zh: '最亮小調', char: '♮6', delta: '3 → ♭3', mood: 'minor' as const },
-  { id: 'aeolian', label: 'Aeolian', zh: '自然小調', char: '♭6', delta: '6 → ♭6', mood: 'minor' as const },
-  { id: 'phrygian', label: 'Phrygian', zh: '暗黑異國', char: '♭2', delta: '2 → ♭2', mood: 'minor' as const },
-  { id: 'locrian', label: 'Locrian', zh: '極暗懸疑', char: '♭5', delta: '5 → ♭5', mood: 'minor' as const },
-];
+type BasicScaleFilter = 'all' | 'core' | 'pentatonic';
 
 export const ScaleReferenceTable: React.FC<ScaleReferenceTableProps> = ({
   rootKey,
   onRootKeyChange,
   onJumpToChord,
 }) => {
-  const [category, setCategory] = useState<'all' | ScaleCategory>('all');
+  const [category, setCategory] = useState<BasicScaleFilter>('all');
   const [selectedScaleId, setSelectedScaleId] = useState<string>('major');
   const [playingMidi, setPlayingMidi] = useState<number | null>(null);
   const visualizerRef = useRef<HTMLDivElement>(null);
 
-  const handleCategoryChange = (cat: 'all' | ScaleCategory) => {
-    setCategory(cat);
-    if (cat !== 'all') {
-      const first = SCALES.find((s) => s.category === cat);
-      if (first) {
-        setSelectedScaleId(first.id);
-        playAscending(first.id);
-      }
-    }
-  };
+  // Keep Step 02 super focused & friendly: Core Major/3 Minors + Pentatonic/Blues only!
+  // (Church Modes & Advanced Jazz Modes now have their own dedicated STEP 07 chapter!)
+  const basicScales = useMemo(
+    () => SCALES.filter((s) => s.category === 'core' || s.category === 'pentatonic'),
+    [],
+  );
 
   const filteredScales = useMemo(() => {
-    if (category === 'all') return SCALES;
-    return SCALES.filter((s) => s.category === category);
-  }, [category]);
+    if (category === 'all') return basicScales;
+    return basicScales.filter((s) => s.category === category);
+  }, [basicScales, category]);
 
   const builtRows = useMemo(
     () => filteredScales.map((s) => buildScale(rootKey, s.id, 4)),
@@ -65,6 +52,28 @@ export const ScaleReferenceTable: React.FC<ScaleReferenceTableProps> = ({
     () => buildScale(rootKey, selectedScaleId, 4),
     [rootKey, selectedScaleId],
   );
+
+  const playAscending = (scaleId = selectedScaleId) => {
+    const built = buildScale(rootKey, scaleId, 4);
+    audioEngine.playArpeggio(
+      built.midis,
+      195,
+      0.55,
+      (m) => setPlayingMidi(m),
+      () => setPlayingMidi(null),
+    );
+  };
+
+  const handleCategoryChange = (cat: BasicScaleFilter) => {
+    setCategory(cat);
+    if (cat !== 'all') {
+      const first = basicScales.find((s) => s.category === cat);
+      if (first) {
+        setSelectedScaleId(first.id);
+        playAscending(first.id);
+      }
+    }
+  };
 
   const { highlights, keyBadges } = useMemo(() => {
     const h: Record<number, KeyRole> = {};
@@ -94,7 +103,6 @@ export const ScaleReferenceTable: React.FC<ScaleReferenceTableProps> = ({
     const isMinorLike = activeScale.scale.degrees.includes('b3');
     const base = isMinorLike ? NATURAL_MINOR_SCALE_DEGREES : MAJOR_SCALE_DEGREES;
     return base.map((deg, idx) => {
-      // Distinguish Leading Tone (semitone 11) vs Subtonic (semitone 10) accurately!
       if (idx === 6) {
         const semi = activeScale.scale.semitones[6];
         return {
@@ -107,17 +115,6 @@ export const ScaleReferenceTable: React.FC<ScaleReferenceTableProps> = ({
       return { ...deg, note: activeScale.notes[idx] };
     });
   }, [activeScale]);
-
-  const playAscending = (scaleId = selectedScaleId) => {
-    const built = buildScale(rootKey, scaleId, 4);
-    audioEngine.playArpeggio(
-      built.midis,
-      195,
-      0.55,
-      (m) => setPlayingMidi(m),
-      () => setPlayingMidi(null),
-    );
-  };
 
   const playUpAndDown = () => {
     const sequence = [...activeScale.midis, ...activeScale.descendingMidis.slice(1)];
@@ -132,20 +129,23 @@ export const ScaleReferenceTable: React.FC<ScaleReferenceTableProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* Root selector + category filter */}
+      {/* Root selector + clean 2-group filter */}
       <div className="aura-card grain-overlay rounded-3xl p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div>
             <p className="text-xs uppercase tracking-widest text-[#a1a8ff]/80 font-semibold">
-              Scale Blueprint &amp; Modes
+              Core Scales &amp; Pentatonics
             </p>
             <h3 className="font-display text-lg font-extrabold text-[#a1a8ff]">
-              選擇主音・音階組成即時轉調
+              選擇主音・基礎大小調與五聲藍調（共 {basicScales.length} 種）
             </h3>
+            <p className="text-xs text-white/55 mt-0.5">
+              先把大調、三大核心小調與五聲音階練熟（七大教會調式已獨立至 STEP 07 專屬篇章！）
+            </p>
           </div>
 
           <div className="flex flex-wrap gap-1.5">
-            {(['all', 'core', 'modes', 'pentatonic', 'advanced'] as const).map((cat) => (
+            {(['all', 'core', 'pentatonic'] as const).map((cat) => (
               <button
                 key={cat}
                 type="button"
@@ -156,7 +156,7 @@ export const ScaleReferenceTable: React.FC<ScaleReferenceTableProps> = ({
                     : 'bg-white/5 text-white/70 border border-white/10 hover:bg-white/10'
                 }`}
               >
-                {cat === 'all' ? '全部音階' : SCALE_CATEGORY_LABELS[cat]}
+                {cat === 'all' ? '全部基礎音階' : SCALE_CATEGORY_LABELS[cat]}
               </button>
             ))}
           </div>
@@ -187,81 +187,11 @@ export const ScaleReferenceTable: React.FC<ScaleReferenceTableProps> = ({
         </div>
       </div>
 
-      {/* 7 Church Modes Brightness Spectrum (Brightest Lydian -> Darkest Locrian) */}
-      <div className="aura-card grain-overlay rounded-3xl p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="text-xs uppercase tracking-widest text-[#cbef6c]/85 font-bold">
-              Church Modes Brightness Spectrum
-            </p>
-            <h3 className="font-display text-base sm:text-lg font-extrabold text-white">
-              七大教會調式「☀️ 最亮 → 🕳️ 最暗」情緒光譜
-            </h3>
-            <p className="text-xs text-white/60 mt-0.5">
-              以 <strong className="text-white">{formatNoteDisplay(rootKey)}</strong> 為主音：每往右一格剛好沿五度圈多降 1 顆音（點任一格立刻試聽明暗變化！）
-            </p>
-          </div>
-          <div className="flex items-center gap-2 text-[11px] font-bold">
-            <span className="px-2.5 py-0.5 rounded-full bg-[#cbef6c]/20 text-[#cbef6c]">大調系 (3)</span>
-            <span className="px-2.5 py-0.5 rounded-full bg-[#a1a8ff]/20 text-[#a1a8ff]">小調系 (♭3)</span>
-          </div>
-        </div>
-
-        {/* Thermal brightness gradient bar */}
-        <div className="h-1.5 rounded-full bg-gradient-to-r from-[#cbef6c] via-[#48f0c8] via-50% to-[#7c3aed]" />
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
-          {MODE_BRIGHTNESS_SPECTRUM.map((item, idx) => {
-            const isSelected = selectedScaleId === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setSelectedScaleId(item.id);
-                  playAscending(item.id);
-                }}
-                className={`rounded-2xl p-2.5 border text-left transition cursor-pointer ${
-                  isSelected
-                    ? 'bg-white text-black border-white scale-[1.02]'
-                    : item.mood === 'major'
-                      ? 'bg-black/50 text-white border-[#cbef6c]/25 hover:border-[#cbef6c]/60'
-                      : 'bg-black/50 text-white border-[#a1a8ff]/25 hover:border-[#a1a8ff]/60'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span className={`text-[10px] font-black ${isSelected ? 'text-black/60' : 'text-white/45'}`}>
-                    #{idx + 1}
-                  </span>
-                  <span
-                    className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-md ${
-                      isSelected
-                        ? 'bg-black text-[#cbef6c]'
-                        : 'bg-[#f2887b]/20 text-[#ffb0a6]'
-                    }`}
-                  >
-                    {item.char}
-                  </span>
-                </div>
-                <p className="font-display text-xs font-extrabold mt-1 truncate">{item.label}</p>
-                <p className={`text-[11px] font-bold mt-0.5 ${isSelected ? 'text-black/80' : item.mood === 'major' ? 'text-[#cbef6c]' : 'text-[#a1a8ff]'}`}>
-                  {item.zh}
-                </p>
-                <p className={`text-[10px] font-mono mt-0.5 ${isSelected ? 'text-black/60' : 'text-white/45'}`}>
-                  {item.delta}
-                </p>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
       {/* Featured Scale Visualizer */}
       <div
         ref={visualizerRef}
         className="aura-card grain-overlay aura-lavender rounded-3xl p-5 sm:p-6 space-y-5 scroll-mt-20"
       >
-        {/* Quick scale switcher pills right above piano */}
         <div className="flex flex-wrap items-center gap-1.5 pb-3 border-b border-white/10">
           {builtRows.map((row) => {
             const active = row.scale.id === selectedScaleId;
@@ -346,7 +276,6 @@ export const ScaleReferenceTable: React.FC<ScaleReferenceTableProps> = ({
           </div>
         </div>
 
-        {/* Piano Keyboard */}
         <div>
           <div className="flex flex-wrap items-center gap-3 mb-2 text-xs text-white/70">
             <span className="flex items-center gap-1.5">
@@ -371,7 +300,6 @@ export const ScaleReferenceTable: React.FC<ScaleReferenceTableProps> = ({
           />
         </div>
 
-        {/* 7-Degree Name Strip (主音～導音/下主音) */}
         {degreeNameStrip && (
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
             {degreeNameStrip.map((item) => (
@@ -390,11 +318,10 @@ export const ScaleReferenceTable: React.FC<ScaleReferenceTableProps> = ({
           </div>
         )}
 
-        {/* Memory Tip + Chord Matches */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
           <div className="rounded-2xl bg-black/55 border border-white/10 p-3.5 text-white/80 leading-relaxed">
             <p className="font-bold text-[#cbef6c] mb-1 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" /> 特徵音記憶口訣
+              <Sparkles className="w-3.5 h-3.5" /> 差異法記憶口訣
             </p>
             <p>{activeScale.scale.memoryTip}</p>
             {activeScale.scale.note && (
@@ -432,10 +359,10 @@ export const ScaleReferenceTable: React.FC<ScaleReferenceTableProps> = ({
       <div className="aura-card grain-overlay rounded-3xl overflow-hidden">
         <div className="px-5 py-4 border-b border-white/10">
           <h3 className="font-display text-base sm:text-lg font-extrabold text-white">
-            {formatNoteDisplay(rootKey)} 主音・音階組成速查總表
+            {formatNoteDisplay(rootKey)} 主音・基礎音階組成總表
           </h3>
           <p className="text-xs text-white/55 mt-0.5">
-            收錄三大核心小調（自然／和聲／旋律）、七大教會調式、五聲與藍調及進階爵士音階（共 {builtRows.length} 種）
+            收錄大調、三大核心小調（自然／和聲／旋律）及五聲／藍調音階（共 {builtRows.length} 種）
           </p>
         </div>
 
