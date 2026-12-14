@@ -23,6 +23,7 @@ type AppPage = 'theory' | 'quiz' | 'stats';
 
 export const App: React.FC = () => {
   const [page, setPage] = useState<AppPage>('theory');
+  const [theoryResetSignal, setTheoryResetSignal] = useState(0);
   const [store, setStore] = useState<UserProgressStore>(() => loadProgressStore());
   const [muted, setMuted] = useState(() => audioEngine.isMuted());
   const [pendingQuizSession, setPendingQuizSession] = useState<{
@@ -55,6 +56,13 @@ export const App: React.FC = () => {
     { id: 'stats', label: '統計錯題', icon: <BarChart3 className="w-4 h-4" /> },
   ];
 
+  const handleSelectNav = (id: AppPage) => {
+    if (id === 'theory' && page === 'theory') {
+      setTheoryResetSignal((n) => n + 1);
+    }
+    setPage(id);
+  };
+
   return (
     <div className="min-h-screen bg-[#0a0a0c] text-[#f5f5f7] page-grain flex flex-col">
       {/* Minimal Spotify-Wrapped style Top Bar */}
@@ -63,7 +71,7 @@ export const App: React.FC = () => {
           {/* Left: Brand Emblem */}
           <button
             type="button"
-            onClick={() => setPage('theory')}
+            onClick={() => handleSelectNav('theory')}
             className="flex items-center gap-2.5 min-w-[110px] cursor-pointer text-left"
           >
             <div className="w-9 h-9 rounded-full thermal-ring p-[2px]">
@@ -84,7 +92,7 @@ export const App: React.FC = () => {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setPage(item.id)}
+                  onClick={() => handleSelectNav(item.id)}
                   className={`px-4 py-1.5 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer ${
                     active ? 'bg-white text-black' : 'text-white/70 hover:text-white'
                   }`}
@@ -129,7 +137,7 @@ export const App: React.FC = () => {
 
       {/* Main Content */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-6 pb-24 md:pb-12 relative z-10">
-        {page === 'theory' && <ExploreLab />}
+        {page === 'theory' && <ExploreLab resetSignal={theoryResetSignal} />}
 
         {page === 'quiz' && (
           <QuizHub
@@ -161,7 +169,7 @@ export const App: React.FC = () => {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setPage(item.id)}
+                onClick={() => handleSelectNav(item.id)}
                 className={`relative flex flex-col items-center justify-center py-1.5 rounded-2xl text-[11px] font-bold transition ${
                   active ? 'text-[#cbef6c] bg-white/8' : 'text-white/55'
                 }`}
