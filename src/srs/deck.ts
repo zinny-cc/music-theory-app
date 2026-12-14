@@ -3,12 +3,14 @@ import {
   buildIntervalNotes,
   buildScale,
   getDiatonicChords,
+  resolveBorrowedChord,
   resolveExtendedChord,
+  resolveModalProgression,
   resolveProgression,
   type BasicChordQuality,
 } from '../theory';
 
-export type TopicId = 'intervals' | 'scales' | 'chords' | 'extended' | 'degrees';
+export type TopicId = 'intervals' | 'scales' | 'chords' | 'extended' | 'degrees' | 'modal';
 
 export interface TopicMeta {
   id: TopicId;
@@ -59,6 +61,14 @@ export const TOPICS: TopicMeta[] = [
     description: '大小完全增減音程辨識、半音公式與鋼琴推算',
     accentHex: '#cbef6c',
     auraClass: 'aura-emerald',
+  },
+  {
+    id: 'modal',
+    zhTitle: '調式互換實戰',
+    enSubtitle: 'Modal Interchange',
+    description: '平行調式借用規則、iv / ♭VI / ♭VII / iiø7 與經典電影進行',
+    accentHex: '#a1a8ff',
+    auraClass: 'aura-lavender',
   },
 ];
 
@@ -611,6 +621,106 @@ function buildDeck(): QuizCard[] {
       });
     }
   }
+
+  // =========================================================================
+  // 6. MODAL INTERCHANGE (調式互換 / 借用和弦)
+  // =========================================================================
+  const miIvC = resolveModalProgression('C', 'mi-minor-iv', 3);
+  const miMarioC = resolveModalProgression('C', 'mi-mario', 3);
+  const miJazzC = resolveModalProgression('C', 'mi-jazz-251', 3);
+  const miGiv = resolveBorrowedChord('G', 'iv', false, 4);
+  const miGbVI = resolveBorrowedChord('G', 'bVI', false, 4);
+  const miCFm = resolveBorrowedChord('C', 'iv', false, 4);
+
+  cards.push(
+    {
+      id: 'mi-parallel-rule',
+      topic: 'modal',
+      interaction: 'choice',
+      badge: '調式互換核心規則',
+      prompt: '在 C 大調使用「調式互換（借用和弦）」時，應該向哪一種調式借和弦？',
+      options: ['同主音平行調式（如 C 自然小調 / C Lydian）', '關係小調（A 自然小調）', '上方純五度大調（G 大調）', '任意無關的遠系調'],
+      correctOption: '同主音平行調式（如 C 自然小調 / C Lydian）',
+      answerMidis: miCFm.triadMidis,
+      playbackMode: 'chord',
+      explanation: '調式互換必須維持「同主音（Parallel）」！關係小調（A 小調）與 C 大調共用相同白鍵，不會產生新色彩音；同主音 C 小調才帶出 ♭3、♭6、♭7。',
+    },
+    {
+      id: 'mi-iv-color',
+      topic: 'modal',
+      interaction: 'choice',
+      badge: '借用色彩音',
+      prompt: '進行「C → F → Fm → C（I → IV → iv → I）」充滿催淚電影感，關鍵是因為 Fm 帶入了哪個半音下行線？',
+      options: ['6 → ♭6 → 5（A → A♭ → G）', '7 → 1（B → C）', '4 → 3（F → E）', '2 → ♭2 → 1（D → D♭ → C）'],
+      correctOption: '6 → ♭6 → 5（A → A♭ → G）',
+      answerMidis: miIvC.chords[2].midis,
+      progressionChords: miIvC.chords.map((c) => c.midis),
+      playbackMode: 'progression',
+      explanation: 'F (F-A-C) → Fm (F-A♭-C) → C (E-G-C) 中的 A → A♭ → G 形成極致絲滑的半音下行解決！',
+    },
+    {
+      id: 'mi-mario-cadence',
+      topic: 'modal',
+      interaction: 'choice',
+      badge: '經典借用進行',
+      prompt: '俗稱「史詩瑪利歐終止式」的 C 大調進行「A♭ → B♭ → C」對應哪組調式互換級數？',
+      options: ['♭VI → ♭VII → I', 'vi → vii° → I', 'IV → V → I', '♭III → ♭VII → I'],
+      correctOption: '♭VI → ♭VII → I',
+      answerMidis: miMarioC.chords[1].midis,
+      progressionChords: miMarioC.chords.map((c) => c.midis),
+      playbackMode: 'progression',
+      explanation: '向 C 自然小調借用 ♭VI (A♭) 與 ♭VII (B♭) 兩個大三和弦，以大二度階梯熱血推進回主和弦 C！',
+    },
+    {
+      id: 'mi-g-major-iv',
+      topic: 'modal',
+      interaction: 'choice',
+      badge: '調式互換轉調',
+      prompt: '在 G 大調中，如果要在 IV 級（C）後面借用同主音小調的「小四級（iv）」，應該彈哪個和弦？',
+      options: ['Cm', 'Em', 'Am', 'Dm'],
+      correctOption: 'Cm',
+      answerMidis: miGiv.triadMidis,
+      playbackMode: 'chord',
+      explanation: 'G 大調的四級是 C，向 G 自然小調借用小四級 iv 即為 Cm（C - E♭ - G），帶入關鍵 ♭6 音 E♭！',
+    },
+    {
+      id: 'mi-g-major-bVI',
+      topic: 'modal',
+      interaction: 'choice',
+      badge: '調式互換轉調',
+      prompt: '在 G 大調中，向 G 自然小調借用的「♭VI（降六級大三和弦）」是哪個和弦？',
+      options: ['Eb', 'E', 'F', 'Bb'],
+      correctOption: 'Eb',
+      answerMidis: miGbVI.triadMidis,
+      playbackMode: 'chord',
+      explanation: 'G 大調的 6 音是 E，降半音成為 ♭6 音 E♭，因此 ♭VI 是 E♭ 大三和弦（E♭ - G - B♭），常接 F (♭VII) → G (I)！',
+    },
+    {
+      id: 'mi-avoid-clash',
+      topic: 'modal',
+      interaction: 'choice',
+      badge: '旋律避開衝突規則',
+      prompt: '在 C 大調歌曲裡借用了 Fm（F - A♭ - C）這一小節，主旋律最應該避開停留在哪個音上？',
+      options: ['還原 A（原調大 6 音）', '主音 C', '屬音 G', '下屬音 F'],
+      correctOption: '還原 A（原調大 6 音）',
+      answerMidis: miJazzC.chords[0].midis,
+      progressionChords: miJazzC.chords.map((c) => c.midis),
+      playbackMode: 'progression',
+      explanation: 'Fm 帶有借用音 A♭（♭6），若旋律停在原本大調的還原 A 上會產生刺耳的小二度／小九度衝突！',
+    },
+    {
+      id: 'mi-piano-c-iv',
+      topic: 'modal',
+      interaction: 'piano',
+      badge: '鋼琴實作・調式互換',
+      prompt: '請在鋼琴上按出 C 大調向同主音小調借用的「小四級 iv（Fm）」三和弦',
+      subPrompt: '提示：把原本 F 大三和弦的 3 音（A）降半音變成 ♭6 音（A♭）',
+      targetMidis: miCFm.triadMidis,
+      answerMidis: miCFm.triadMidis,
+      playbackMode: 'chord',
+      explanation: 'Fm ＝ F - A♭ - C，其中的 A♭（♭6）正是催淚小四級的靈魂色彩音！',
+    },
+  );
 
   return cards;
 }

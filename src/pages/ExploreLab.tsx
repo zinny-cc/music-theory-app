@@ -7,15 +7,23 @@ import {
   Layers,
   Music2,
   Repeat,
+  Shuffle,
 } from 'lucide-react';
 import type { StandardKey } from '../theory';
 import { CircleOfFifths } from '../components/CircleOfFifths';
 import { ExtendedChordTable } from '../components/ExtendedChordTable';
 import { IntervalReferenceTable } from '../components/IntervalReferenceTable';
+import { ModalInterchangeGuide } from '../components/ModalInterchangeGuide';
 import { ProgressionLab } from '../components/ProgressionLab';
 import { ScaleReferenceTable } from '../components/ScaleReferenceTable';
 
-export type ExploreTab = 'extended' | 'scales' | 'circle' | 'intervals' | 'progressions';
+export type ExploreTab =
+  | 'extended'
+  | 'scales'
+  | 'circle'
+  | 'intervals'
+  | 'progressions'
+  | 'modal';
 
 interface ExploreLabProps {
   resetSignal?: number;
@@ -82,6 +90,16 @@ const THEORY_MODULES: TheoryModuleCard[] = [
     accentHex: '#f2887b',
     auraClass: 'aura-coral-top',
     icon: <Repeat className="w-5 h-5" />,
+  },
+  {
+    id: 'modal',
+    zhTitle: '調式互換篇章',
+    enSubtitle: 'Modal Interchange Guide',
+    badge: '5 大規則 · 7 借用和弦',
+    description: '系統學習平行調式借用規則、iv / ♭VI / ♭VII / iiø7 色彩音與 5 套電影級進行試聽。',
+    accentHex: '#a1a8ff',
+    auraClass: 'aura-lavender',
+    icon: <Shuffle className="w-5 h-5" />,
   },
 ];
 
@@ -227,6 +245,10 @@ export const ExploreLab: React.FC<ExploreLabProps> = ({ resetSignal = 0 }) => {
 
       {activeModule === 'progressions' && (
         <ProgressionLab rootKey={rootKey} onRootKeyChange={setRootKey} />
+      )}
+
+      {activeModule === 'modal' && (
+        <ModalInterchangeGuide rootKey={rootKey} onRootKeyChange={setRootKey} />
       )}
     </div>
   );

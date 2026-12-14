@@ -19,6 +19,12 @@ import {
   resolveExtendedChord,
 } from './chords';
 import { CIRCLE_OF_FIFTHS, getDiatonicChords } from './circleOfFifths';
+import {
+  BORROWED_CHORDS,
+  MODAL_INTERCHANGE_PROGRESSIONS,
+  resolveBorrowedChord,
+  resolveModalProgression,
+} from './modalInterchange';
 import { resolveProgression } from './progressions';
 
 describe('notes & enharmonic transposition', () => {
@@ -138,5 +144,34 @@ describe('circle of fifths & progressions', () => {
   it('transposes Jazz ii7-V7-Imaj7 in G major accurately', () => {
     const jazzG = resolveProgression('G', 'jazz-251');
     expect(jazzG.chords.map((c) => c.symbol)).toEqual(['Am7', 'D7', 'Gmaj7']);
+  });
+});
+
+describe('modal interchange (borrowed chords & progressions)', () => {
+  it('resolves C major borrowed chords and non-diatonic color tones accurately', () => {
+    const fm = resolveBorrowedChord('C', 'iv');
+    expect(fm.triadSymbol).toBe('Fm');
+    expect(fm.triadNotes).toEqual(['F', 'Ab', 'C']);
+    expect(fm.borrowedColorMidis).toHaveLength(1);
+
+    const ab = resolveBorrowedChord('C', 'bVI');
+    expect(ab.triadSymbol).toBe('Ab');
+    expect(ab.borrowedColorMidis).toHaveLength(2);
+
+    const gMario = resolveModalProgression('G', 'mi-mario');
+    expect(gMario.chords.map((c) => c.symbol)).toEqual(['G', 'Eb', 'F', 'G']);
+  });
+
+  it('resolves all borrowed chords and modal progressions across all 12 keys', () => {
+    for (const root of TWELVE_KEYS) {
+      for (const b of BORROWED_CHORDS) {
+        const res = resolveBorrowedChord(root, b.id);
+        expect(res.borrowedColorMidis.length).toBeGreaterThan(0);
+      }
+      for (const p of MODAL_INTERCHANGE_PROGRESSIONS) {
+        const res = resolveModalProgression(root, p.id);
+        expect(res.chords.length).toBe(p.steps.length);
+      }
+    }
   });
 });
