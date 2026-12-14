@@ -21,7 +21,8 @@ export type TopicId =
   | 'degrees'
   | 'secondary'
   | 'modal'
-  | 'improv';
+  | 'improv'
+  | 'rhythm';
 
 export interface TopicMeta {
   id: TopicId;
@@ -96,6 +97,14 @@ export const TOPICS: TopicMeta[] = [
     description: 'Modal Vamp、五聲安全網、Triad Pairs 三和弦對與四度堆疊',
     accentHex: '#48f0c8',
     auraClass: 'aura-lime-ring',
+  },
+  {
+    id: 'rhythm',
+    zhTitle: '節奏與曲風律動',
+    enSubtitle: 'Rhythm & Grooves',
+    description: '1-e-&-a 細分拍點、Bossa Clave、Jazz Swing、雷鬼反拍與 Tresillo',
+    accentHex: '#f2887b',
+    auraClass: 'aura-coral',
   },
 ];
 
@@ -925,6 +934,72 @@ function buildDeck(): QuizCard[] {
       progressionChords: [impDorianD.vampA.quartalMidis, impDorianD.vampB.quartalMidis],
       playbackMode: 'progression',
       explanation: '四度堆疊（Quartal Voicing）模糊了傳統大小三和弦的調性張力，在調式內平行滑動時聽感極度開闊現代！',
+    },
+  );
+
+  // =========================================================================
+  // 9. RHYTHM & GROOVES (節奏與曲風律動)
+  // =========================================================================
+  cards.push(
+    {
+      id: 'rhy-1eanda',
+      topic: 'rhythm',
+      interaction: 'choice',
+      badge: '十六分音符數拍',
+      prompt: '把 1 拍切分成 4 等分（1 - e - & - a）時，哪個位置剛好在正拍正中間（八分反拍）？',
+      options: ['& (and)', 'e (ee)', 'a (uh)', '1'],
+      correctOption: '& (and)',
+      answerMidis: [60, 64, 67],
+      playbackMode: 'chord',
+      explanation: '腳踩下去是 1，腳抬起來的正中間就是 &（八分反拍）；e 與 a 分別是正拍後 1/4 與下一拍前 1/4！',
+    },
+    {
+      id: 'rhy-reggae-skank',
+      topic: 'rhythm',
+      interaction: 'choice',
+      badge: '雷鬼招牌律動',
+      prompt: '雷鬼（Reggae）鋼琴／吉他最標誌性的「Skank」切法，右手和弦全部短促地落在哪些拍點上？',
+      options: ['只在八分反拍（1&、2&、3&、4&），正拍全空', '只在第 1、3 正拍', '16 格全部填滿', '只落在第 4 拍'],
+      correctOption: ['只在八分反拍（1&、2&、3&、4&），正拍全空'][0],
+      answerMidis: [60, 64, 67, 70],
+      playbackMode: 'chord',
+      explanation: '雷鬼把正拍留空，右手全部短促俐落切在反拍 &，搭配第 3 拍的 One-Drop 大鼓，立刻聽出陽光搖擺感！',
+    },
+    {
+      id: 'rhy-tresillo',
+      topic: 'rhythm',
+      interaction: 'choice',
+      badge: '全球流行黃金切分',
+      prompt: '《Shape of You》、《Despacito》與無數流行／拉丁神曲共用的「3 + 3 + 2（Tresillo）」重音，落在哪三個八分拍點？',
+      options: ['1、2&、4', '1、2、3', '1&、2&、3&', '2、3、4'],
+      correctOption: '1、2&、4',
+      answerMidis: [60, 64, 67, 71],
+      playbackMode: 'chord',
+      explanation: '8 個八分音符依 3 + 3 + 2 切分剛好落在 1、2&、4，是全人類最容易跟著點頭的黃金切分骨架！',
+    },
+    {
+      id: 'rhy-jazz-swing',
+      topic: 'rhythm',
+      interaction: 'choice',
+      badge: '爵士搖擺律動',
+      prompt: '爵士搖擺（Jazz Swing）除了八分音符呈「前長後短 2:1」外，鋼琴右手最經典的 Charleston 伴奏拍點是？',
+      options: ['拍 1 ＋ 拍 2&（拍 3、4 留白呼吸）', '每拍重敲 4 下', '只在 1e 與 3e', '只在第 4 拍'],
+      correctOption: '拍 1 ＋ 拍 2&（拍 3、4 留白呼吸）',
+      answerMidis: [62, 65, 69, 72],
+      playbackMode: 'chord',
+      explanation: 'Charleston（拍 1 長音＋拍 2& 輕點）留下大量空間給貝斯與即興旋律呼吸，是爵士 Comping 必學第一招！',
+    },
+    {
+      id: 'rhy-bossa-bass',
+      topic: 'rhythm',
+      interaction: 'choice',
+      badge: 'Bossa Nova 低音心跳',
+      prompt: '巴薩諾瓦（Bossa Nova）左手低音最具代表性的「根音 ↔ 五音」心跳律動落在哪幾個拍點？',
+      options: ['1（根）→ 2&（五）→ 3（根）→ 4&（五）', '只在拍 1 彈一次', '全部彈在 e 與 a', '只在拍 2 與拍 4'],
+      correctOption: '1（根）→ 2&（五）→ 3（根）→ 4&（五）',
+      answerMidis: [48, 55, 60, 64, 67, 71],
+      playbackMode: 'arpeggio',
+      explanation: '左手穩穩以 1(根) → 2&(五) → 3(根) → 4&(五) 交替推進，搭配右手 Bossa Clave 切分就是純正巴西咖啡廳味！',
     },
   );
 

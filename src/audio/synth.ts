@@ -7,7 +7,22 @@ class HarmoniaAudioEngine {
   private muted = false;
   private scheduledTimers: number[] = [];
   private vampIntervalId: number | null = null;
+  private noiseBuffer: AudioBuffer | null = null;
   private listeners = new Set<SoundChangeListener>();
+
+  private getNoiseBuffer(ctx: AudioContext): AudioBuffer {
+    if (this.noiseBuffer && this.noiseBuffer.sampleRate === ctx.sampleRate) {
+      return this.noiseBuffer;
+    }
+    const len = Math.floor(ctx.sampleRate * 0.5);
+    const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    this.noiseBuffer = buffer;
+    return buffer;
+  }
 
   private ensureContext(): AudioContext | null {
     if (this.muted) return null;
@@ -249,6 +264,123 @@ class HarmoniaAudioEngine {
     }
     const clearId = window.setTimeout(() => onNote?.(null), maxEnd + 100);
     this.scheduledTimers.push(clearId);
+  }
+
+  // ==================== WEB AUDIO DRUM KIT + BASS SYNTH ====================
+
+  public playKick(velocity = 0.72): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(145, now);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.11);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(velocity, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.26);
+  }
+
+  public playSnare(rimshot = false, velocity = 0.34): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    if (rimshot) {
+      // Crisp wooden Bossa/Lo-Fi sidestick click
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(760, now);
+      osc.frequency.exponentialRampToValueAtTime(340, now + 0.035);
+
+      gain.gain.setValueAtTime(velocity * 0.8, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.065);
+      return;
+    }
+
+    // Filtered noise burst
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.getNoiseBuffer(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1900;
+    filter.Q.value = 0.8;
+
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(velocity, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    noise.connect(filter).connect(nGain).connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + 0.18);
+
+    // Snare body snap
+    const osc = ctx.createOscillator();
+    const oGain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(210, now);
+    osc.frequency.exponentialRampToValueAtTime(115, now + 0.08);
+    oGain.gain.setValueAtTime(velocity * 0.65, now);
+    oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+    osc.connect(oGain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.12);
+  }
+
+  public playHiHat(open = false, velocity = 0.14): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.getNoiseBuffer(ctx);
+
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = open ? 6200 : 7800;
+
+    const gain = ctx.createGain();
+    const dur = open ? 0.18 : 0.055;
+    gain.gain.setValueAtTime(velocity, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    noise.connect(hp).connect(gain).connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + dur + 0.02);
+  }
+
+  public playBass(midi: number, duration = 0.42, velocity = 0.28): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const freq = midiToFrequency(midi);
+
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(420, now);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(velocity, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    osc.connect(filter).connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.03);
   }
 }
 

@@ -4,6 +4,7 @@ import {
   AudioLines,
   ChevronLeft,
   Compass,
+  Drum,
   Layers,
   Music2,
   Radio,
@@ -20,6 +21,7 @@ import { IntervalReferenceTable } from '../components/IntervalReferenceTable';
 import { ModalImprovLab } from '../components/ModalImprovLab';
 import { ModalInterchangeGuide } from '../components/ModalInterchangeGuide';
 import { ProgressionLab } from '../components/ProgressionLab';
+import { RhythmGrooveLab } from '../components/RhythmGrooveLab';
 import { ScaleReferenceTable } from '../components/ScaleReferenceTable';
 import { SecondaryDominantGuide } from '../components/SecondaryDominantGuide';
 
@@ -32,7 +34,8 @@ export type ExploreTab =
   | 'secondary'
   | 'modes'
   | 'modal'
-  | 'improv';
+  | 'improv'
+  | 'rhythm';
 
 interface ExploreLabProps {
   resetSignal?: number;
@@ -165,6 +168,18 @@ const THEORY_MODULES: TheoryModuleCard[] = [
     auraClass: 'aura-lime-ring',
     icon: <Radio className="w-5 h-5" />,
   },
+  {
+    id: 'rhythm',
+    step: 'STEP 10',
+    tier: '實戰律動',
+    zhTitle: '節奏與曲風實驗室',
+    enSubtitle: 'Rhythm & Groove Lab',
+    badge: '7 大曲風鼓組 · 16 格編曲',
+    description: '搞懂 1-e-&-a 切分！內建鼓組＋電鋼琴，即時切換抒情、Bossa、Swing、Funk、Lo-Fi、雷鬼與拉丁。',
+    accentHex: '#f2887b',
+    auraClass: 'aura-coral',
+    icon: <Drum className="w-5 h-5" />,
+  },
 ];
 
 export const ExploreLab: React.FC<ExploreLabProps> = ({ resetSignal = 0 }) => {
@@ -195,7 +210,7 @@ export const ExploreLab: React.FC<ExploreLabProps> = ({ resetSignal = 0 }) => {
       <div className="space-y-7 pb-10">
         <section className="aura-card grain-overlay aura-hero rounded-[32px] p-6 sm:p-8 text-center">
           <p className="text-xs uppercase tracking-widest text-[#cbef6c] font-bold">
-            Connected Learning Path · Step 01 → Step 09
+            Connected Learning Path · Step 01 → Step 10
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-white mt-1.5">
             樂理基礎與互動速查
@@ -203,7 +218,8 @@ export const ExploreLab: React.FC<ExploreLabProps> = ({ resetSignal = 0 }) => {
           <p className="mt-2.5 text-sm sm:text-base text-white/70 max-w-2xl mx-auto leading-relaxed">
             分成 <strong className="text-[#48f0c8]">基礎地基 (01–03)</strong>、
             <strong className="text-[#f2887b]">和弦與推進 (04–06)</strong>、
-            <strong className="text-[#a1a8ff]">調式三部曲 (07–09)</strong>，循序漸進、點進任一章即可互動試聽！
+            <strong className="text-[#a1a8ff]">調式三部曲 (07–09)</strong> 與{' '}
+            <strong className="text-[#cbef6c]">節奏律動 (10)</strong>，點進任一章即可互動試聽！
           </p>
         </section>
 
@@ -344,6 +360,8 @@ export const ExploreLab: React.FC<ExploreLabProps> = ({ resetSignal = 0 }) => {
       {activeModule === 'improv' && (
         <ModalImprovLab rootKey={rootKey} onRootKeyChange={setRootKey} />
       )}
+
+      {activeModule === 'rhythm' && <RhythmGrooveLab />}
     </div>
   );
 };

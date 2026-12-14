@@ -25,6 +25,7 @@ import {
   resolveBorrowedChord,
   resolveModalProgression,
 } from './modalInterchange';
+import { GENRE_GROOVES, GROOVE_CHORD_LOOPS } from './grooves';
 import {
   MODAL_IMPROV_WORLDS,
   resolveModalImprov,
@@ -229,6 +230,20 @@ describe('modal thinking & improvisation lab', () => {
           expect(modePcs.has(pc)).toBe(true);
         }
       }
+    }
+  });
+});
+
+describe('rhythm & groove presets', () => {
+  it('defines 7 genre grooves with exact 16-step patterns and 4 playable chord loops', () => {
+    expect(GENRE_GROOVES).toHaveLength(7);
+    expect(GROOVE_CHORD_LOOPS).toHaveLength(4);
+    for (const g of GENRE_GROOVES) {
+      expect(g.pattern.chord).toHaveLength(16);
+      expect(g.pattern.bass).toHaveLength(16);
+      expect(g.pattern.snare).toHaveLength(16);
+      expect(g.pattern.kick).toHaveLength(16);
+      expect(g.pattern.hat).toHaveLength(16);
     }
   });
 });
