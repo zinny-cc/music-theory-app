@@ -26,6 +26,10 @@ import {
   resolveModalProgression,
 } from './modalInterchange';
 import {
+  MODAL_IMPROV_WORLDS,
+  resolveModalImprov,
+} from './modalImprov';
+import {
   SECONDARY_DOMINANTS,
   SECONDARY_DOMINANT_PROGRESSIONS,
   resolveSecondaryDomProgression,
@@ -201,6 +205,29 @@ describe('secondary dominants (V7/X)', () => {
       for (const prog of SECONDARY_DOMINANT_PROGRESSIONS) {
         const res = resolveSecondaryDomProgression(root, prog.id);
         expect(res.chords.length).toBe(prog.steps.length);
+      }
+    }
+  });
+});
+
+describe('modal thinking & improvisation lab', () => {
+  it('guarantees zero-overlap Triad Pairs strictly inside each mode across all 12 keys', () => {
+    for (const root of TWELVE_KEYS) {
+      for (const world of MODAL_IMPROV_WORLDS) {
+        const res = resolveModalImprov(root, world.id);
+        const pcsA = pitchClassSet(res.triadA.sampleMidis);
+        const pcsB = pitchClassSet(res.triadB.sampleMidis);
+        // Zero overlap between Triad A and Triad B!
+        for (const pc of pcsA) {
+          expect(pcsB.has(pc)).toBe(false);
+        }
+        // Every note of Triad A and Triad B belongs to the 7-note mode!
+        const modePcs = new Set(
+          world.scaleSemitones.map((s) => (noteToMidi(root, 4) + s) % 12),
+        );
+        for (const pc of [...pcsA, ...pcsB]) {
+          expect(modePcs.has(pc)).toBe(true);
+        }
       }
     }
   });

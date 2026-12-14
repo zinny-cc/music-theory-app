@@ -6,6 +6,7 @@ class HarmoniaAudioEngine {
   private ctx: AudioContext | null = null;
   private muted = false;
   private scheduledTimers: number[] = [];
+  private vampIntervalId: number | null = null;
   private listeners = new Set<SoundChangeListener>();
 
   private ensureContext(): AudioContext | null {
@@ -29,7 +30,10 @@ class HarmoniaAudioEngine {
 
   public setMuted(value: boolean): void {
     this.muted = value;
-    if (value) this.stopAllScheduled();
+    if (value) {
+      this.stopAllScheduled();
+      this.stopVampLoop();
+    }
     this.listeners.forEach((fn) => fn(this.muted));
   }
 
@@ -182,6 +186,69 @@ class HarmoniaAudioEngine {
       onDone?.();
     }, chords.length * stepMs + 150);
     this.scheduledTimers.push(endId);
+  }
+
+  /**
+   * Continuous 2-chord Modal Vamp backing loop so the user can improvise live on top!
+   * Plays soft warm comping on beats 1 and 3 of each 4-beat bar.
+   */
+  public startVampLoop(
+    chordAMidis: number[],
+    chordBMidis: number[],
+    bpm: number,
+    onTick?: (chordIndex: 0 | 1, beat: 0 | 1 | 2 | 3) => void,
+  ): void {
+    this.stopVampLoop();
+    const beatMs = Math.round((60 / bpm) * 1000);
+    let step = 0; // 0..7 (0-3 = chord A, 4-7 = chord B)
+
+    const triggerStep = () => {
+      const chordIndex: 0 | 1 = step < 4 ? 0 : 1;
+      const beat = (step % 4) as 0 | 1 | 2 | 3;
+      const midis = chordIndex === 0 ? chordAMidis : chordBMidis;
+
+      if (beat === 0) {
+        // Warm sustained chord on beat 1
+        const vel = Math.min(0.14, 0.45 / Math.max(midis.length, 3));
+        midis.forEach((m, i) => this.playNote(m, (beatMs * 3.2) / 1000, vel, i * 0.018));
+      } else if (beat === 2) {
+        // Subtle groove pulse on beat 3
+        const vel = Math.min(0.085, 0.28 / Math.max(midis.length, 3));
+        midis.forEach((m, i) => this.playNote(m, (beatMs * 1.4) / 1000, vel, i * 0.012));
+      }
+
+      onTick?.(chordIndex, beat);
+      step = (step + 1) % 8;
+    };
+
+    triggerStep();
+    this.vampIntervalId = window.setInterval(triggerStep, beatMs);
+  }
+
+  public stopVampLoop(): void {
+    if (this.vampIntervalId !== null) {
+      window.clearInterval(this.vampIntervalId);
+      this.vampIntervalId = null;
+    }
+  }
+
+  /** Play a timed melodic lick without cancelling an active vamp loop */
+  public playTimedLick(
+    events: Array<{ midi: number; delayMs: number; duration: number }>,
+    onNote?: (midi: number | null) => void,
+  ): void {
+    this.stopAllScheduled();
+    let maxEnd = 0;
+    for (const ev of events) {
+      const id = window.setTimeout(() => {
+        this.playNote(ev.midi, ev.duration, 0.26);
+        onNote?.(ev.midi);
+      }, ev.delayMs);
+      this.scheduledTimers.push(id);
+      maxEnd = Math.max(maxEnd, ev.delayMs + ev.duration * 1000);
+    }
+    const clearId = window.setTimeout(() => onNote?.(null), maxEnd + 100);
+    this.scheduledTimers.push(clearId);
   }
 }
 

@@ -6,6 +6,7 @@ import {
   Compass,
   Layers,
   Music2,
+  Radio,
   Repeat,
   Shuffle,
   Zap,
@@ -14,6 +15,7 @@ import type { StandardKey } from '../theory';
 import { CircleOfFifths } from '../components/CircleOfFifths';
 import { ExtendedChordTable } from '../components/ExtendedChordTable';
 import { IntervalReferenceTable } from '../components/IntervalReferenceTable';
+import { ModalImprovLab } from '../components/ModalImprovLab';
 import { ModalInterchangeGuide } from '../components/ModalInterchangeGuide';
 import { ProgressionLab } from '../components/ProgressionLab';
 import { ScaleReferenceTable } from '../components/ScaleReferenceTable';
@@ -26,7 +28,8 @@ export type ExploreTab =
   | 'extended'
   | 'progressions'
   | 'secondary'
-  | 'modal';
+  | 'modal'
+  | 'improv';
 
 interface ExploreLabProps {
   resetSignal?: number;
@@ -122,6 +125,17 @@ const THEORY_MODULES: TheoryModuleCard[] = [
     auraClass: 'aura-lavender',
     icon: <Shuffle className="w-5 h-5" />,
   },
+  {
+    id: 'improv',
+    step: 'STEP 08',
+    zhTitle: '調式思維與即興',
+    enSubtitle: 'Modal Thinking & Improv Lab',
+    badge: '自動循環伴奏 · Triad Pairs',
+    description: '內建 4 大調式 Modal Vamp 伴奏機、五聲安全網、零重疊三和弦對與現場跟彈即興！',
+    accentHex: '#48f0c8',
+    auraClass: 'aura-lime-ring',
+    icon: <Radio className="w-5 h-5" />,
+  },
 ];
 
 export const ExploreLab: React.FC<ExploreLabProps> = ({ resetSignal = 0 }) => {
@@ -152,13 +166,13 @@ export const ExploreLab: React.FC<ExploreLabProps> = ({ resetSignal = 0 }) => {
       <div className="space-y-7 pb-10">
         <section className="aura-card grain-overlay aura-hero rounded-[32px] p-6 sm:p-8 text-center">
           <p className="text-xs uppercase tracking-widest text-[#cbef6c] font-bold">
-            Connected Learning Path · Step 01 → Step 07
+            Connected Learning Path · Step 01 → Step 08
           </p>
           <h1 className="font-display text-3xl sm:text-4xl font-extrabold text-white mt-1.5">
             樂理基礎與互動速查
           </h1>
           <p className="mt-2.5 text-sm sm:text-base text-white/70 max-w-2xl mx-auto leading-relaxed">
-            依照「音程 → 音階光譜 → 五度圈引力 → 延伸和弦 → 順階進行 → 副屬推進 → 調式互換」因果順序編排，不用死背，點進任一章即可互動試聽。
+            從音程、音階光譜、五度圈、延伸和弦、順階進行、副屬推進、調式互換一路串到「調式即興實戰」，點進任一章即可互動試聽！
           </p>
         </section>
 
@@ -281,6 +295,10 @@ export const ExploreLab: React.FC<ExploreLabProps> = ({ resetSignal = 0 }) => {
 
       {activeModule === 'modal' && (
         <ModalInterchangeGuide rootKey={rootKey} onRootKeyChange={setRootKey} />
+      )}
+
+      {activeModule === 'improv' && (
+        <ModalImprovLab rootKey={rootKey} onRootKeyChange={setRootKey} />
       )}
     </div>
   );

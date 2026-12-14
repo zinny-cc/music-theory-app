@@ -5,6 +5,7 @@ import {
   getDiatonicChords,
   resolveBorrowedChord,
   resolveExtendedChord,
+  resolveModalImprov,
   resolveModalProgression,
   resolveProgression,
   resolveSecondaryDomProgression,
@@ -19,7 +20,8 @@ export type TopicId =
   | 'extended'
   | 'degrees'
   | 'secondary'
-  | 'modal';
+  | 'modal'
+  | 'improv';
 
 export interface TopicMeta {
   id: TopicId;
@@ -86,6 +88,14 @@ export const TOPICS: TopicMeta[] = [
     description: '平行調式借用規則、iv / ♭VI / ♭VII / iiø7 與經典電影進行',
     accentHex: '#a1a8ff',
     auraClass: 'aura-lavender',
+  },
+  {
+    id: 'improv',
+    zhTitle: '調式思維與即興',
+    enSubtitle: 'Modal Improvisation',
+    description: 'Modal Vamp、五聲安全網、Triad Pairs 三和弦對與四度堆疊',
+    accentHex: '#48f0c8',
+    auraClass: 'aura-lime-ring',
   },
 ];
 
@@ -825,6 +835,96 @@ function buildDeck(): QuizCard[] {
       answerMidis: sdE7.domMidis,
       playbackMode: 'chord',
       explanation: 'E7 ＝ E - G♯ - B - D，裡面的 G♯ 正是拉向 Am（A）的臨時導音！',
+    },
+  );
+
+  // =========================================================================
+  // 8. MODAL THINKING & IMPROVISATION (調式思維與即興)
+  // =========================================================================
+  const impDorianD = resolveModalImprov('D', 'dorian');
+  const impLydianC = resolveModalImprov('C', 'lydian');
+  const impMixoG = resolveModalImprov('G', 'mixolydian');
+  const impPhrygE = resolveModalImprov('E', 'phrygian');
+
+  cards.push(
+    {
+      id: 'imp-tonal-vs-modal',
+      topic: 'improv',
+      interaction: 'choice',
+      badge: '調式思維核心',
+      prompt: 'Modal Thinking（調式思維）與傳統調性思維最大的差別在於？',
+      options: ['刻意避開 V7 → I 導音引力，在 1～2 個和弦上停留並突顯特徵音色彩', '每兩拍就換一次複雜的屬七和弦', '只能使用 C 大調的七個白鍵', '完全不能使用五聲音階'],
+      correctOption: '刻意避開 V7 → I 導音引力，在 1～2 個和弦上停留並突顯特徵音色彩',
+      answerMidis: impDorianD.vampA.midis,
+      progressionChords: [impDorianD.vampA.midis, impDorianD.vampB.midis],
+      playbackMode: 'progression',
+      explanation: 'Modal Thinking 刻意關掉 V7 → I 的解決重力，改用 Modal Vamp 讓音樂停留在純粹的調式情緒氛圍裡！',
+    },
+    {
+      id: 'imp-dorian-vamp',
+      topic: 'improv',
+      interaction: 'choice',
+      badge: 'Modal Vamp 伴奏',
+      prompt: '想要在 D Dorian 即興時立刻帶出都會爵士酷感，左手最經典的「魔術雙和弦（Vamp）」是？',
+      options: ['Dm7 ↔ G7（im7 ↔ IV7，點出大六度 B）', 'Dm7 ↔ A7（i ↔ V7）', 'Dm7 ↔ B♭maj7（i ↔ ♭VI）', 'Dm7 ↔ E♭maj7（i ↔ ♭II）'],
+      correctOption: 'Dm7 ↔ G7（im7 ↔ IV7，點出大六度 B）',
+      answerMidis: impDorianD.vampB.midis,
+      progressionChords: [impDorianD.vampA.midis, impDorianD.vampB.midis],
+      playbackMode: 'progression',
+      explanation: 'G7 內含 D Dorian 的靈魂特徵音 B（♮6），Dm7 ↔ G7 來回擺盪就是最經典的 Dorian 都會酷感！',
+    },
+    {
+      id: 'imp-lydian-triad-pair',
+      topic: 'improv',
+      interaction: 'choice',
+      badge: 'Triad Pairs 即興密技',
+      prompt: '在 C Lydian 即興時，哪一組零重疊的「Triad Pairs（三和弦對）」能一次彈出最純粹的夢幻電影感？',
+      options: ['C 與 D（I ↔ II，零重疊涵蓋 ♯4 音 F♯）', 'C 與 F（I ↔ IV）', 'C 與 B♭（I ↔ ♭VII）', 'Cm 與 D♭（i ↔ ♭II）'],
+      correctOption: 'C 與 D（I ↔ II，零重疊涵蓋 ♯4 音 F♯）',
+      answerMidis: impLydianC.triadB.sampleMidis,
+      lowerMidis: impLydianC.triadA.sampleMidis,
+      upperMidis: impLydianC.triadB.sampleMidis,
+      playbackMode: 'layered',
+      explanation: 'C (C-E-G) 與 D (D-F♯-A) 完全零重疊，涵蓋 6 個最明亮的 Lydian 音，交替拆彈立刻有電影配樂線條！',
+    },
+    {
+      id: 'imp-mixo-pentatonic',
+      topic: 'improv',
+      interaction: 'choice',
+      badge: '五聲安全網＋特徵音',
+      prompt: '在 G Mixolydian 藍調／搖滾即興時，用「G 大調五聲音階」當安全網，再刻意加上哪顆特徵音最對味？',
+      options: ['降七度 ♭7（F 音）', '升四度 ♯4（C♯ 音）', '降二度 ♭2（A♭ 音）', '大七度 7（F♯ 音）'],
+      correctOption: '降七度 ♭7（F 音）',
+      answerMidis: impMixoG.vampA.midis,
+      progressionChords: [impMixoG.vampA.midis, impMixoG.vampB.midis],
+      playbackMode: 'progression',
+      explanation: '大調五聲（G-A-B-D-E）零地雷，在句尾點出 Mixolydian 的靈魂 ♭7（F 音）就能彈出純正藍調搖滾味！',
+    },
+    {
+      id: 'imp-phrygian-vamp',
+      topic: 'improv',
+      interaction: 'choice',
+      badge: 'Phrygian 異國即興',
+      prompt: '在 E Phrygian 裡，左手交替彈「Em7 ↔ Fmaj7（i ↔ ♭II）」會立刻聽出佛朗明哥色彩，關鍵特徵音是？',
+      options: ['降二度 ♭2（F → E 半音壓迫感）', '升四度 ♯4（A♯）', '大六度 ♮6（C♯）', '大三度 3（G♯）'],
+      correctOption: '降二度 ♭2（F → E 半音壓迫感）',
+      answerMidis: impPhrygE.vampB.midis,
+      progressionChords: [impPhrygE.vampA.midis, impPhrygE.vampB.midis],
+      playbackMode: 'progression',
+      explanation: 'Phrygian 標誌性的 ♭2（F 音）緊貼主音 E 半音上方，Em ↔ F 來回擺盪充滿西班牙戲劇張力！',
+    },
+    {
+      id: 'imp-quartal-voicing',
+      topic: 'improv',
+      interaction: 'choice',
+      badge: '現代爵士伴奏質感',
+      prompt: 'Miles Davis《So What》等調式爵士名曲，左手常捨棄傳統三度堆疊，改用哪種和弦排列創造無重力空間感？',
+      options: ['四度堆疊和弦（Quartal Voicing，如 D-G-C）', '全由半音組成的音簇', '只有根音與八度', '增三和弦不斷轉位'],
+      correctOption: '四度堆疊和弦（Quartal Voicing，如 D-G-C）',
+      answerMidis: impDorianD.vampA.quartalMidis,
+      progressionChords: [impDorianD.vampA.quartalMidis, impDorianD.vampB.quartalMidis],
+      playbackMode: 'progression',
+      explanation: '四度堆疊（Quartal Voicing）模糊了傳統大小三和弦的調性張力，在調式內平行滑動時聽感極度開闊現代！',
     },
   );
 
