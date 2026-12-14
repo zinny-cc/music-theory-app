@@ -137,7 +137,15 @@ export const App: React.FC = () => {
 
       {/* Main Content */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-6 pb-32 md:pb-12 relative z-10">
-        {page === 'theory' && <ExploreLab resetSignal={theoryResetSignal} />}
+        {page === 'theory' && (
+          <ExploreLab
+            resetSignal={theoryResetSignal}
+            onStartTopicQuiz={(topic) => {
+              setPendingQuizSession({ topic });
+              setPage('quiz');
+            }}
+          />
+        )}
 
         {page === 'quiz' && (
           <QuizHub

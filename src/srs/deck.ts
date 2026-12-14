@@ -17,16 +17,19 @@ import {
 export type TopicId =
   | 'intervals'
   | 'scales'
-  | 'chords'
+  | 'circle'
   | 'extended'
-  | 'degrees'
+  | 'progressions'
   | 'secondary'
+  | 'modes'
   | 'modal'
   | 'improv'
   | 'rhythm';
 
 export interface TopicMeta {
   id: TopicId;
+  step: string;
+  tier: string;
   zhTitle: string;
   enSubtitle: string;
   description: string;
@@ -36,47 +39,59 @@ export interface TopicMeta {
 
 export const TOPICS: TopicMeta[] = [
   {
-    id: 'extended',
-    zhTitle: '7/9/11/13 拆解',
-    enSubtitle: 'Extended Chords & Triads',
-    description: '延伸和弦組成與「三和弦疊加」速記（如 Cmaj7 = C + Em）',
-    accentHex: '#f2887b',
-    auraClass: 'aura-coral',
+    id: 'intervals',
+    step: 'STEP 01',
+    tier: '基礎地基',
+    zhTitle: '音程感訓練',
+    enSubtitle: 'Intervals & Distances',
+    description: '大小完全增減音程辨識、半音距離公式與鋼琴推算',
+    accentHex: '#48f0c8',
+    auraClass: 'aura-emerald',
   },
   {
     id: 'scales',
-    zhTitle: '音階與調號',
-    enSubtitle: 'Scales, Modes & Keys',
-    description: '大小調、三種小調、七大教會調式與五度圈調號',
+    step: 'STEP 02',
+    tier: '基礎地基',
+    zhTitle: '基礎音階測驗',
+    enSubtitle: 'Major, Minors & Pentatonics',
+    description: '大調、自然／和聲／旋律小調、大小調五聲與藍調音階',
     accentHex: '#a1a8ff',
     auraClass: 'aura-lavender',
   },
   {
-    id: 'degrees',
-    zhTitle: '音級與和聲進行',
-    enSubtitle: 'Degrees, Functions & ii-V-I',
-    description: '主音～導音／下主音、T/SD/D 和聲功能與經典進行',
+    id: 'circle',
+    step: 'STEP 03',
+    tier: '基礎地基',
+    zhTitle: '五度圈與七大音級',
+    enSubtitle: 'Circle of Fifths & Functions',
+    description: '升降調號推算、主音～導音／下主音與 T / SD / D 和聲功能',
     accentHex: '#cbef6c',
     auraClass: 'aura-lime-ring',
   },
   {
-    id: 'chords',
-    zhTitle: '和弦與轉位',
-    enSubtitle: 'Triads, 7ths & Inversions',
-    description: '三和弦／七和弦組成、低音轉位與斜線和弦實作',
+    id: 'extended',
+    step: 'STEP 04',
+    tier: '和弦與推進',
+    zhTitle: '和弦與 7/9/11/13 拆解',
+    enSubtitle: 'Triads, Inversions & Extensions',
+    description: '三／七和弦轉位實作，以及零重疊 7/9/11/13 三和弦拆解公式',
     accentHex: '#f2887b',
-    auraClass: 'aura-coral-top',
+    auraClass: 'aura-coral',
   },
   {
-    id: 'intervals',
-    zhTitle: '音程感訓練',
-    enSubtitle: 'Intervals & Distances',
-    description: '大小完全增減音程辨識、半音公式與鋼琴推算',
+    id: 'progressions',
+    step: 'STEP 05',
+    tier: '和弦與推進',
+    zhTitle: '經典和弦進行',
+    enSubtitle: 'Diatonic Progressions',
+    description: '爵士 ii7-V7-Imaj7、流行四和弦、日系王道進行與小調二五一',
     accentHex: '#cbef6c',
     auraClass: 'aura-emerald',
   },
   {
     id: 'secondary',
+    step: 'STEP 06',
+    tier: '和弦與推進',
     zhTitle: '副屬與三全音代理',
     enSubtitle: 'Secondary Dom & Tritone Sub',
     description: 'V7/X 推算、臨時導音引力、三全音代理 ♭II7 與半音滑梯',
@@ -84,15 +99,29 @@ export const TOPICS: TopicMeta[] = [
     auraClass: 'aura-coral-top',
   },
   {
-    id: 'modal',
-    zhTitle: '調式互換實戰',
-    enSubtitle: 'Modal Interchange',
-    description: '平行調式借用規則、iv / ♭VI / ♭VII / iiø7 與經典電影進行',
+    id: 'modes',
+    step: 'STEP 07',
+    tier: '調式三部曲',
+    zhTitle: '教會調式實戰',
+    enSubtitle: 'Church Modes & Brightness',
+    description: 'D Dorian 讀法、明暗光譜順序、7 大特徵音與 1 秒使用時機判斷',
     accentHex: '#a1a8ff',
     auraClass: 'aura-lavender',
   },
   {
+    id: 'modal',
+    step: 'STEP 08',
+    tier: '調式三部曲',
+    zhTitle: '調式互換實戰',
+    enSubtitle: 'Modal Interchange',
+    description: '平行調式借用規則、iv / ♭VI / ♭VII / iiø7 與經典電影進行',
+    accentHex: '#f2887b',
+    auraClass: 'aura-coral',
+  },
+  {
     id: 'improv',
+    step: 'STEP 09',
+    tier: '調式三部曲',
     zhTitle: '調式思維與即興',
     enSubtitle: 'Modal Improvisation',
     description: 'Modal Vamp、五聲安全網、Triad Pairs 三和弦對與四度堆疊',
@@ -101,11 +130,13 @@ export const TOPICS: TopicMeta[] = [
   },
   {
     id: 'rhythm',
+    step: 'STEP 10',
+    tier: '實戰律動',
     zhTitle: '節奏與曲風律動',
     enSubtitle: 'Rhythm & Grooves',
     description: '1-e-&-a 細分拍點、Bossa Clave、Jazz Swing、雷鬼反拍與 Tresillo',
     accentHex: '#f2887b',
-    auraClass: 'aura-coral',
+    auraClass: 'aura-coral-top',
   },
 ];
 
@@ -235,7 +266,7 @@ function buildDeck(): QuizCard[] {
   }
 
   // =========================================================================
-  // 2. SCALES, MINOR TYPES, MODES & KEY SIGNATURES
+  // 2. CORE SCALES (STEP 02), CHURCH MODES (STEP 07), KEY SIGNATURES (STEP 03)
   // =========================================================================
   const scaleChoiceCards: QuizCard[] = [
     {
@@ -263,8 +294,32 @@ function buildDeck(): QuizCard[] {
       explanation: '旋律小調上行升第 6、7 音，速記法就是「大調音階只降第 3 音」！（古典下行會還原為自然小調）',
     },
     {
-      id: 'sc-dorian-char',
+      id: 'sc-major-pentatonic-rule',
       topic: 'scales',
+      interaction: 'choice',
+      badge: '五聲音階結構',
+      prompt: '大調五聲音階（Major Pentatonic）是從標準大調音階中去掉哪兩個容易衝突的音？',
+      options: ['第 4 音與第 7 音（保留 1-2-3-5-6）', '第 2 音與第 6 音', '第 3 音與第 5 音', '第 2 音與第 7 音'],
+      correctOption: '第 4 音與第 7 音（保留 1-2-3-5-6）',
+      answerMidis: buildScale('C', 'major-pentatonic', 4).midis,
+      playbackMode: 'arpeggio',
+      explanation: '去掉半音張力較強的 4 音與 7 音後，大調五聲（1-2-3-5-6）怎麼彈都和諧好聽！',
+    },
+    {
+      id: 'sc-minor-blues-note',
+      topic: 'scales',
+      interaction: 'choice',
+      badge: '藍調音階特徵',
+      prompt: '小調藍調音階（Minor Blues）是在小調五聲音階（1-b3-4-5-b7）裡額外加入哪一顆 Blue Note？',
+      options: ['降五度（b5 / #4）', '大六度（6）', '大七度（7）', '降二度（b2）'],
+      correctOption: '降五度（b5 / #4）',
+      answerMidis: buildScale('C', 'minor-blues', 4).midis,
+      playbackMode: 'arpeggio',
+      explanation: '小調藍調音階公式為 1 - b3 - 4 - b5 - 5 - b7，夾在 4 與 5 之間的 b5 就是靈魂藍調味！',
+    },
+    {
+      id: 'sc-dorian-char',
+      topic: 'modes',
       interaction: 'choice',
       badge: '教會調式特徵音',
       prompt: 'Dorian（多利安）調式相較於自然小調，最關鍵的特徵音是？',
@@ -276,7 +331,7 @@ function buildDeck(): QuizCard[] {
     },
     {
       id: 'sc-lydian-char',
-      topic: 'scales',
+      topic: 'modes',
       interaction: 'choice',
       badge: '教會調式特徵音',
       prompt: 'Lydian（利底亞）調式相較於大調音階，改變了哪個音？',
@@ -288,7 +343,7 @@ function buildDeck(): QuizCard[] {
     },
     {
       id: 'sc-mixolydian-char',
-      topic: 'scales',
+      topic: 'modes',
       interaction: 'choice',
       badge: '教會調式特徵音',
       prompt: 'Mixolydian（混合利底亞）調式相較於大調音階，特徵音是什麼？',
@@ -299,8 +354,44 @@ function buildDeck(): QuizCard[] {
       explanation: 'Mixolydian = 大調降 7 音（1-2-3-4-5-6-b7），是屬七／屬九／屬十三和弦的對應音階。',
     },
     {
+      id: 'sc-phrygian-char',
+      topic: 'modes',
+      interaction: 'choice',
+      badge: '教會調式特徵音',
+      prompt: 'Phrygian（弗里吉安）與 Locrian（洛克里安）調式共通的暗黑特徵音是？',
+      options: ['降二度（b2）', '大六度（6）', '升四度（#4）', '大七度（7）'],
+      correctOption: '降二度（b2）',
+      answerMidis: buildScale('E', 'phrygian', 4).midis,
+      playbackMode: 'arpeggio',
+      explanation: 'Phrygian (1-b2-b3-4-5-b6-b7) 與 Locrian (1-b2-b3-4-b5-b6-b7) 都有標誌性的半音開頭 b2！',
+    },
+    {
+      id: 'modes-d-dorian-meaning',
+      topic: 'modes',
+      interaction: 'choice',
+      badge: '調式讀法與使用時機',
+      prompt: '當一首以 Dm 當家的歌曲伴奏中出現「G7（大四級）」或「Em（小二級）」時，應該用哪個音階？',
+      options: ['D Dorian（含還原 B）', 'D 自然小調（含降 B♭）', 'D Phrygian', 'D Lydian'],
+      correctOption: 'D Dorian（含還原 B）',
+      answerMidis: buildScale('D', 'dorian', 4).midis,
+      playbackMode: 'arpeggio',
+      explanation: 'G7 與 Em 都包含還原 B（D 的大六度 ♮6），這正是 D Dorian 的招牌線索；若伴奏出現 Gm 或 B♭ 才改用 D 自然小調！',
+    },
+    {
+      id: 'modes-brightness-order',
+      topic: 'modes',
+      interaction: 'choice',
+      badge: '7 階明暗光譜',
+      prompt: '七大教會調式若依照「最亮 → 最暗（沿五度圈每次多降 1 音）」排列，最亮與最暗分別是？',
+      options: ['最亮 Lydian（#4）→ 最暗 Locrian（b2, b5）', '最亮 Ionian → 最暗 Aeolian', '最亮 Mixolydian → 最暗 Dorian', '最亮 Dorian → 最暗 Phrygian'],
+      correctOption: '最亮 Lydian（#4）→ 最暗 Locrian（b2, b5）',
+      answerMidis: buildScale('C', 'lydian', 4).midis,
+      playbackMode: 'arpeggio',
+      explanation: '明暗光譜順序為：Lydian → Ionian → Mixolydian → Dorian → Aeolian → Phrygian → Locrian！',
+    },
+    {
       id: 'sc-keysig-3sharp',
-      topic: 'scales',
+      topic: 'circle',
       interaction: 'choice',
       badge: '五度圈與調號',
       prompt: '3 個升記號（F#, C#, G#）對應哪一組關係大小調？',
@@ -312,7 +403,7 @@ function buildDeck(): QuizCard[] {
     },
     {
       id: 'sc-keysig-3flat',
-      topic: 'scales',
+      topic: 'circle',
       interaction: 'choice',
       badge: '五度圈與調號',
       prompt: '3 個降記號（Bb, Eb, Ab）對應哪一組關係大小調？',
@@ -324,7 +415,7 @@ function buildDeck(): QuizCard[] {
     },
     {
       id: 'sc-keysig-4sharp',
-      topic: 'scales',
+      topic: 'circle',
       interaction: 'choice',
       badge: '五度圈與調號',
       prompt: 'E 大調共有幾個升記號？',
@@ -333,18 +424,6 @@ function buildDeck(): QuizCard[] {
       answerMidis: buildScale('E', 'major', 4).midis,
       playbackMode: 'arpeggio',
       explanation: '沿五度圈順時針 C(0) → G(1) → D(2) → A(3) → E(4)，最後一個升記號是導音 D#。',
-    },
-    {
-      id: 'sc-phrygian-char',
-      topic: 'scales',
-      interaction: 'choice',
-      badge: '教會調式特徵音',
-      prompt: 'Phrygian（弗里吉安）與 Locrian（洛克里安）調式共通的暗黑特徵音是？',
-      options: ['降二度（b2）', '大六度（6）', '升四度（#4）', '大七度（7）'],
-      correctOption: '降二度（b2）',
-      answerMidis: buildScale('E', 'phrygian', 4).midis,
-      playbackMode: 'arpeggio',
-      explanation: 'Phrygian (1-b2-b3-4-5-b6-b7) 與 Locrian (1-b2-b3-4-b5-b6-b7) 都有標誌性的半音開頭 b2！',
     },
     {
       id: 'sc-piano-gmajor',
@@ -389,7 +468,7 @@ function buildDeck(): QuizCard[] {
   cards.push(
     {
       id: 'deg-subdominant-meaning',
-      topic: 'degrees',
+      topic: 'circle',
       interaction: 'choice',
       badge: '音級名稱記憶',
       prompt: '音階第 4 級「下屬音（Subdominant）」之所以叫下屬音，是因為？',
@@ -401,7 +480,7 @@ function buildDeck(): QuizCard[] {
     },
     {
       id: 'deg-g-submediant',
-      topic: 'degrees',
+      topic: 'circle',
       interaction: 'choice',
       badge: '音級名稱推算',
       prompt: 'G 大調的「下中音（Submediant，第 6 級）」是哪個音？',
@@ -413,7 +492,7 @@ function buildDeck(): QuizCard[] {
     },
     {
       id: 'deg-d-leading',
-      topic: 'degrees',
+      topic: 'circle',
       interaction: 'choice',
       badge: '音級名稱推算',
       prompt: 'D 大調的「導音（Leading Tone，第 7 級）」是哪個音？',
@@ -425,7 +504,7 @@ function buildDeck(): QuizCard[] {
     },
     {
       id: 'deg-minor-subtonic',
-      topic: 'degrees',
+      topic: 'circle',
       interaction: 'choice',
       badge: '導音 vs 下主音',
       prompt: '在 A 自然小調中，第 7 音 G 距離主音 A 是一個全音，它的專有名稱是？',
@@ -437,7 +516,7 @@ function buildDeck(): QuizCard[] {
     },
     {
       id: 'deg-f-supertonic',
-      topic: 'degrees',
+      topic: 'circle',
       interaction: 'choice',
       badge: '音級名稱推算',
       prompt: 'F 大調的「上主音（Supertonic，第 2 級）」與其順階三和弦是？',
@@ -449,7 +528,7 @@ function buildDeck(): QuizCard[] {
     },
     {
       id: 'deg-func-dominant',
-      topic: 'degrees',
+      topic: 'circle',
       interaction: 'choice',
       badge: '三大和聲功能',
       prompt: '大調順階和弦中，哪兩級屬於張力最強的「屬功能（Dominant, D）」？',
@@ -461,7 +540,7 @@ function buildDeck(): QuizCard[] {
     },
     {
       id: 'deg-func-sd',
-      topic: 'degrees',
+      topic: 'circle',
       interaction: 'choice',
       badge: '三大和聲功能',
       prompt: '在 C 大調中，屬於「下屬功能（Subdominant, SD）」的一組和弦是？',
@@ -473,7 +552,7 @@ function buildDeck(): QuizCard[] {
     },
     {
       id: 'deg-prog-jazz-g',
-      topic: 'degrees',
+      topic: 'progressions',
       interaction: 'choice',
       badge: '和弦進行轉調',
       prompt: 'G 大調的爵士經典「ii7 - V7 - Imaj7」對應哪三個和弦？',
@@ -486,7 +565,7 @@ function buildDeck(): QuizCard[] {
     },
     {
       id: 'deg-prog-pop-f',
-      topic: 'degrees',
+      topic: 'progressions',
       interaction: 'choice',
       badge: '和弦進行轉調',
       prompt: 'F 大調的流行四和弦「I - V - vi - IV」對應哪一組和弦？',
@@ -499,7 +578,7 @@ function buildDeck(): QuizCard[] {
     },
     {
       id: 'deg-prog-royal-c',
-      topic: 'degrees',
+      topic: 'progressions',
       interaction: 'choice',
       badge: '和弦進行識別',
       prompt: 'C 大調的日系王道進行「IVmaj7 - V7 - iii7 - vi7」對應？',
@@ -512,7 +591,7 @@ function buildDeck(): QuizCard[] {
     },
     {
       id: 'deg-prog-minor-251',
-      topic: 'degrees',
+      topic: 'progressions',
       interaction: 'choice',
       badge: '小調二五一',
       prompt: 'A 小調的「iiø7 - V7 - im7」對應哪三個和弦？',
@@ -525,7 +604,7 @@ function buildDeck(): QuizCard[] {
     },
     {
       id: 'deg-prog-jazz-c-func',
-      topic: 'degrees',
+      topic: 'progressions',
       interaction: 'choice',
       badge: '和聲功能流程',
       prompt: '「ii7 - V7 - Imaj7（Dm7 - G7 - Cmaj7）」依序對應哪三種和聲功能？',
@@ -560,7 +639,7 @@ function buildDeck(): QuizCard[] {
     const label = spec.inv === 0 ? `${built.symbol} 原位` : `${built.slashSymbol}（${built.inversionZh.split(' ')[0]}）`;
     cards.push({
       id: spec.id,
-      topic: 'chords',
+      topic: 'extended',
       interaction: 'choice',
       badge: '和弦與轉位辨識',
       prompt: `觀察鋼琴亮起的音符（最低音為 ${built.bassNote}），這是哪一個和弦與轉位？`,
@@ -588,7 +667,7 @@ function buildDeck(): QuizCard[] {
     const built = buildBasicChord(spec.root, spec.quality, spec.inv, 4);
     cards.push({
       id: spec.id,
-      topic: 'chords',
+      topic: 'extended',
       interaction: 'piano',
       badge: spec.inv === 0 ? '鋼琴實作・和弦' : '鋼琴實作・轉位',
       prompt: `請在鋼琴上按出 ${built.slashSymbol}（${built.inversionZh}）`,

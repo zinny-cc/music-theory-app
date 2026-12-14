@@ -141,10 +141,10 @@ export const QuizHub: React.FC<QuizHubProps> = ({
       <section className="space-y-4">
         <div>
           <h2 className="font-display text-xl sm:text-2xl font-extrabold text-white">
-            依主題挑選測驗
+            依樂理基礎單元挑選測驗（STEP 01 → STEP 10）
           </h2>
           <p className="text-xs sm:text-sm text-white/55 mt-0.5">
-            點擊任一光暈卡片，專攻該單元的選擇題與鋼琴實作題
+            與「樂理基礎」10 大章節 1 對 1 對應，學完哪一章就直接挑哪一張卡片檢驗！
           </p>
         </div>
 
@@ -156,11 +156,19 @@ export const QuizHub: React.FC<QuizHubProps> = ({
                 key={meta.id}
                 type="button"
                 onClick={() => setActiveSession({ topic: meta.id })}
-                className={`aura-card grain-overlay ${meta.auraClass} rounded-[26px] p-6 min-h-[225px] flex flex-col items-center justify-center text-center group cursor-pointer hover:-translate-y-1`}
+                className={`aura-card grain-overlay ${meta.auraClass} rounded-[26px] p-6 min-h-[235px] flex flex-col items-center justify-center text-center group cursor-pointer hover:-translate-y-1`}
               >
-                <span className="text-[11px] uppercase tracking-widest text-white/55 font-bold mb-2">
-                  {meta.enSubtitle}
-                </span>
+                <div className="flex items-center gap-1.5 mb-2.5">
+                  <span
+                    className="px-3 py-0.5 rounded-full text-[10px] font-display font-extrabold tracking-widest bg-black/65 border border-white/15"
+                    style={{ color: meta.accentHex }}
+                  >
+                    {meta.step}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-black/45 text-white/60">
+                    {meta.tier}
+                  </span>
+                </div>
 
                 <h3
                   className="font-display text-2xl sm:text-[26px] font-extrabold leading-tight transition-transform group-hover:scale-[1.03]"

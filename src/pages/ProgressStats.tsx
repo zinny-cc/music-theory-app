@@ -107,14 +107,21 @@ export const ProgressStats: React.FC<ProgressStatsProps> = ({
 
       {/* Topic Mastery Breakdown */}
       <div className="aura-card grain-overlay rounded-3xl p-5 sm:p-6 space-y-4">
-        <h3 className="font-display text-lg font-extrabold text-white">五大主題熟練度</h3>
+        <h3 className="font-display text-lg font-extrabold text-white">
+          十大單元熟練度（STEP 01 → STEP 10）
+        </h3>
         <div className="space-y-3.5">
           {topicStats.map(({ meta, stats }) => {
             const pct = Math.round((stats.mastered / Math.max(1, stats.total)) * 100);
             return (
               <div key={meta.id} className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs sm:text-sm">
-                  <span className="font-bold text-white">{meta.zhTitle}</span>
+                  <span className="font-bold text-white">
+                    <span className="font-display text-[11px] mr-2 opacity-70" style={{ color: meta.accentHex }}>
+                      {meta.step}
+                    </span>
+                    {meta.zhTitle}
+                  </span>
                   <span className="text-white/65 font-semibold">
                     已掌握 {stats.mastered}/{stats.total}（待複習 {stats.due}）
                   </span>

@@ -25,20 +25,13 @@ import { RhythmGrooveLab } from '../components/RhythmGrooveLab';
 import { ScaleReferenceTable } from '../components/ScaleReferenceTable';
 import { SecondaryDominantGuide } from '../components/SecondaryDominantGuide';
 
-export type ExploreTab =
-  | 'intervals'
-  | 'scales'
-  | 'circle'
-  | 'extended'
-  | 'progressions'
-  | 'secondary'
-  | 'modes'
-  | 'modal'
-  | 'improv'
-  | 'rhythm';
+import type { TopicId } from '../srs/deck';
+
+export type ExploreTab = TopicId;
 
 interface ExploreLabProps {
   resetSignal?: number;
+  onStartTopicQuiz?: (topic: TopicId) => void;
 }
 
 interface TheoryModuleCard {
@@ -182,7 +175,10 @@ const THEORY_MODULES: TheoryModuleCard[] = [
   },
 ];
 
-export const ExploreLab: React.FC<ExploreLabProps> = ({ resetSignal = 0 }) => {
+export const ExploreLab: React.FC<ExploreLabProps> = ({
+  resetSignal = 0,
+  onStartTopicQuiz,
+}) => {
   const [activeModule, setActiveModule] = useState<ExploreTab | null>(null);
   const [rootKey, setRootKey] = useState<StandardKey>('C');
   const [jumpRecipeId, setJumpRecipeId] = useState<string | undefined>(undefined);
@@ -313,6 +309,17 @@ export const ExploreLab: React.FC<ExploreLabProps> = ({ resetSignal = 0 }) => {
             </h1>
           </div>
         </div>
+
+        {onStartTopicQuiz && (
+          <button
+            type="button"
+            onClick={() => onStartTopicQuiz(activeModule)}
+            className="btn-pill-white px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            去練這章測驗 →
+          </button>
+        )}
       </div>
 
       {activeModule === 'intervals' && (
