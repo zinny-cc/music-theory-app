@@ -20,6 +20,16 @@ interface ScaleReferenceTableProps {
   onJumpToChord?: (recipeId: string) => void;
 }
 
+const MODE_BRIGHTNESS_SPECTRUM = [
+  { id: 'lydian', label: 'Lydian', zh: '最亮・夢幻', char: '♯4', delta: '基準 (+1♯)', mood: 'major' as const },
+  { id: 'ionian', label: 'Ionian', zh: '標準大調', char: '♮4', delta: '♯4 → ♮4', mood: 'major' as const },
+  { id: 'mixolydian', label: 'Mixolydian', zh: '暖酷藍調', char: '♭7', delta: '7 → ♭7', mood: 'major' as const },
+  { id: 'dorian', label: 'Dorian', zh: '最亮小調', char: '♮6', delta: '3 → ♭3', mood: 'minor' as const },
+  { id: 'aeolian', label: 'Aeolian', zh: '自然小調', char: '♭6', delta: '6 → ♭6', mood: 'minor' as const },
+  { id: 'phrygian', label: 'Phrygian', zh: '暗黑異國', char: '♭2', delta: '2 → ♭2', mood: 'minor' as const },
+  { id: 'locrian', label: 'Locrian', zh: '極暗懸疑', char: '♭5', delta: '5 → ♭5', mood: 'minor' as const },
+];
+
 export const ScaleReferenceTable: React.FC<ScaleReferenceTableProps> = ({
   rootKey,
   onRootKeyChange,
@@ -171,6 +181,75 @@ export const ScaleReferenceTable: React.FC<ScaleReferenceTableProps> = ({
                 }`}
               >
                 {formatNoteDisplay(k)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 7 Church Modes Brightness Spectrum (Brightest Lydian -> Darkest Locrian) */}
+      <div className="aura-card grain-overlay rounded-3xl p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs uppercase tracking-widest text-[#cbef6c]/85 font-bold">
+              Church Modes Brightness Spectrum
+            </p>
+            <h3 className="font-display text-base sm:text-lg font-extrabold text-white">
+              七大教會調式「☀️ 最亮 → 🕳️ 最暗」情緒光譜
+            </h3>
+            <p className="text-xs text-white/60 mt-0.5">
+              以 <strong className="text-white">{formatNoteDisplay(rootKey)}</strong> 為主音：每往右一格剛好沿五度圈多降 1 顆音（點任一格立刻試聽明暗變化！）
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-[11px] font-bold">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#cbef6c]/20 text-[#cbef6c]">大調系 (3)</span>
+            <span className="px-2.5 py-0.5 rounded-full bg-[#a1a8ff]/20 text-[#a1a8ff]">小調系 (♭3)</span>
+          </div>
+        </div>
+
+        {/* Thermal brightness gradient bar */}
+        <div className="h-1.5 rounded-full bg-gradient-to-r from-[#cbef6c] via-[#48f0c8] via-50% to-[#7c3aed]" />
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+          {MODE_BRIGHTNESS_SPECTRUM.map((item, idx) => {
+            const isSelected = selectedScaleId === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setSelectedScaleId(item.id);
+                  playAscending(item.id);
+                }}
+                className={`rounded-2xl p-2.5 border text-left transition cursor-pointer ${
+                  isSelected
+                    ? 'bg-white text-black border-white scale-[1.02]'
+                    : item.mood === 'major'
+                      ? 'bg-black/50 text-white border-[#cbef6c]/25 hover:border-[#cbef6c]/60'
+                      : 'bg-black/50 text-white border-[#a1a8ff]/25 hover:border-[#a1a8ff]/60'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className={`text-[10px] font-black ${isSelected ? 'text-black/60' : 'text-white/45'}`}>
+                    #{idx + 1}
+                  </span>
+                  <span
+                    className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-md ${
+                      isSelected
+                        ? 'bg-black text-[#cbef6c]'
+                        : 'bg-[#f2887b]/20 text-[#ffb0a6]'
+                    }`}
+                  >
+                    {item.char}
+                  </span>
+                </div>
+                <p className="font-display text-xs font-extrabold mt-1 truncate">{item.label}</p>
+                <p className={`text-[11px] font-bold mt-0.5 ${isSelected ? 'text-black/80' : item.mood === 'major' ? 'text-[#cbef6c]' : 'text-[#a1a8ff]'}`}>
+                  {item.zh}
+                </p>
+                <p className={`text-[10px] font-mono mt-0.5 ${isSelected ? 'text-black/60' : 'text-white/45'}`}>
+                  {item.delta}
+                </p>
               </button>
             );
           })}

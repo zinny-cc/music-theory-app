@@ -5,3 +5,4 @@ export * from './chords';
 export * from './circleOfFifths';
 export * from './progressions';
 export * from './modalInterchange';
+export * from './secondaryDominants';

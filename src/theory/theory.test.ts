@@ -25,6 +25,12 @@ import {
   resolveBorrowedChord,
   resolveModalProgression,
 } from './modalInterchange';
+import {
+  SECONDARY_DOMINANTS,
+  SECONDARY_DOMINANT_PROGRESSIONS,
+  resolveSecondaryDomProgression,
+  resolveSecondaryDominant,
+} from './secondaryDominants';
 import { resolveProgression } from './progressions';
 
 describe('notes & enharmonic transposition', () => {
@@ -171,6 +177,30 @@ describe('modal interchange (borrowed chords & progressions)', () => {
       for (const p of MODAL_INTERCHANGE_PROGRESSIONS) {
         const res = resolveModalProgression(root, p.id);
         expect(res.chords.length).toBe(p.steps.length);
+      }
+    }
+  });
+});
+
+describe('secondary dominants (V7/X)', () => {
+  it('resolves all 5 C major secondary dominants accurately', () => {
+    expect(resolveSecondaryDominant('C', 'V7-of-IV').domSymbol).toBe('C7');
+    expect(resolveSecondaryDominant('C', 'V7-of-V').domSymbol).toBe('D7');
+    expect(resolveSecondaryDominant('C', 'V7-of-vi').domSymbol).toBe('E7');
+    expect(resolveSecondaryDominant('C', 'V7-of-ii').domSymbol).toBe('A7');
+    expect(resolveSecondaryDominant('C', 'V7-of-iii').domSymbol).toBe('B7');
+    expect(resolveSecondaryDominant('G', 'V7-of-V').domSymbol).toBe('A7');
+  });
+
+  it('resolves all secondary dominants and progressions across all 12 keys with chromatic pull notes', () => {
+    for (const root of TWELVE_KEYS) {
+      for (const sd of SECONDARY_DOMINANTS) {
+        const res = resolveSecondaryDominant(root, sd.id);
+        expect(res.chromaticMidis.length).toBeGreaterThan(0);
+      }
+      for (const prog of SECONDARY_DOMINANT_PROGRESSIONS) {
+        const res = resolveSecondaryDomProgression(root, prog.id);
+        expect(res.chords.length).toBe(prog.steps.length);
       }
     }
   });

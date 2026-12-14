@@ -7,10 +7,19 @@ import {
   resolveExtendedChord,
   resolveModalProgression,
   resolveProgression,
+  resolveSecondaryDomProgression,
+  resolveSecondaryDominant,
   type BasicChordQuality,
 } from '../theory';
 
-export type TopicId = 'intervals' | 'scales' | 'chords' | 'extended' | 'degrees' | 'modal';
+export type TopicId =
+  | 'intervals'
+  | 'scales'
+  | 'chords'
+  | 'extended'
+  | 'degrees'
+  | 'secondary'
+  | 'modal';
 
 export interface TopicMeta {
   id: TopicId;
@@ -61,6 +70,14 @@ export const TOPICS: TopicMeta[] = [
     description: '大小完全增減音程辨識、半音公式與鋼琴推算',
     accentHex: '#cbef6c',
     auraClass: 'aura-emerald',
+  },
+  {
+    id: 'secondary',
+    zhTitle: '副屬和弦實戰',
+    enSubtitle: 'Secondary Dominants',
+    description: 'V7/X 推算規則、臨時導音引力與流行／爵士合體進行',
+    accentHex: '#f2887b',
+    auraClass: 'aura-coral-top',
   },
   {
     id: 'modal',
@@ -719,6 +736,95 @@ function buildDeck(): QuizCard[] {
       answerMidis: miCFm.triadMidis,
       playbackMode: 'chord',
       explanation: 'Fm ＝ F - A♭ - C，其中的 A♭（♭6）正是催淚小四級的靈魂色彩音！',
+    },
+  );
+
+  // =========================================================================
+  // 7. SECONDARY DOMINANTS (副屬和弦 V7/X)
+  // =========================================================================
+  const sdE7 = resolveSecondaryDominant('C', 'V7-of-vi', 3);
+  const sdC7 = resolveSecondaryDominant('C', 'V7-of-IV', 3);
+  const sdA7inG = resolveSecondaryDominant('G', 'V7-of-V', 3);
+  const sdComboC = resolveSecondaryDomProgression('C', 'sd-combo-modal', 3);
+  const sdPopC = resolveSecondaryDomProgression('C', 'sd-pop-e7-am', 3);
+
+  cards.push(
+    {
+      id: 'sd-rule-how',
+      topic: 'secondary',
+      interaction: 'choice',
+      badge: '副屬和弦推算規則',
+      prompt: '想在調內某個穩定和弦前面加上它的「副屬和弦（V7/X）」，該怎麼快速推算？',
+      options: ['從目標和弦往上數純五度，彈大屬七和弦', '從目標和弦往下數大二度，彈小七和弦', '向關係小調借用同名小三和弦', '把目標和弦改成減七和弦'],
+      correctOption: '從目標和弦往上數純五度，彈大屬七和弦',
+      answerMidis: sdE7.domMidis,
+      progressionChords: [sdE7.domMidis, sdE7.targetMidis],
+      playbackMode: 'progression',
+      explanation: '只要把目標和弦當成臨時主角，從它上方純五度彈屬七和弦即可（例：Am 往上五度 = E → E7 → Am）！',
+    },
+    {
+      id: 'sd-why-five',
+      topic: 'secondary',
+      interaction: 'choice',
+      badge: '副屬和弦原理',
+      prompt: '為什麼大調裡只有 ii、iii、IV、V、vi 這 5 個級數有副屬和弦，而 vii° 沒有？',
+      options: ['因為 vii°（減三和弦）本身不穩定，無法當解決目標', '因為 vii° 沒有上方純五度的音', '因為 vii° 已經是屬七和弦', '因為鋼琴上按不出來'],
+      correctOption: '因為 vii°（減三和弦）本身不穩定，無法當解決目標',
+      answerMidis: sdC7.domMidis,
+      progressionChords: [sdC7.domMidis, sdC7.targetMidis],
+      playbackMode: 'progression',
+      explanation: '副屬和弦的目的在於「張力解決到穩定目標」，而減三和弦 vii° 內含三全音本身極不穩定，無法讓人有解決感。',
+    },
+    {
+      id: 'sd-c-v7-vi',
+      topic: 'secondary',
+      interaction: 'choice',
+      badge: '流行抒情神招',
+      prompt: '在 C 大調中，流行抒情進行「C → ？ → Am → F」裡，用來強力推進到 Am 的副屬和弦 V7/vi 是？',
+      options: ['E7（帶臨時導音 G♯）', 'Em7', 'D7（帶 F♯）', 'A7（帶 C♯）'],
+      correctOption: 'E7（帶臨時導音 G♯）',
+      answerMidis: sdE7.domMidis,
+      progressionChords: sdPopC.chords.map((c) => c.midis),
+      playbackMode: 'progression',
+      explanation: 'Am 上方純五度是 E，把原本順階 Em 的 G 升成 G♯ 變成 E7（V7/vi），強力拉向 Am！',
+    },
+    {
+      id: 'sd-g-v7-v',
+      topic: 'secondary',
+      interaction: 'choice',
+      badge: '重屬和弦轉調',
+      prompt: '在 G 大調中，推向屬和弦 D（V 級）的重屬和弦「V7 / V」是哪一個和弦？',
+      options: ['A7', 'Am7', 'E7', 'B7'],
+      correctOption: 'A7',
+      answerMidis: sdA7inG.domMidis,
+      progressionChords: [sdA7inG.domMidis, sdA7inG.targetMidis],
+      playbackMode: 'progression',
+      explanation: 'G 大調的 V 級是 D，D 上方純五度是 A，因此重屬和弦 V7/V 為 A7（帶入臨時導音 C♯ 解決至 D）！',
+    },
+    {
+      id: 'sd-combo-analysis',
+      topic: 'secondary',
+      interaction: 'choice',
+      badge: '副屬 × 調式互換合體',
+      prompt: 'C 大調神曲進行「C → C7 → F → Fm → C」中，C7 與 Fm 分別運用了哪兩個樂理技巧？',
+      options: ['C7 是副屬和弦 (V7/IV)，Fm 是調式互換 (iv)', '兩個都是副屬和弦', '兩個都是調式互換', 'C7 是調式互換，Fm 是副屬和弦'],
+      correctOption: 'C7 是副屬和弦 (V7/IV)，Fm 是調式互換 (iv)',
+      answerMidis: sdComboC.chords[1].midis,
+      progressionChords: sdComboC.chords.map((c) => c.midis),
+      playbackMode: 'progression',
+      explanation: 'C7（V7/IV）負責強力衝進 F，接著 Fm（借自 C 小調的 iv）用 A♭ → G 催淚滑回 C，兩大技巧完美聯手！',
+    },
+    {
+      id: 'sd-piano-e7',
+      topic: 'secondary',
+      interaction: 'piano',
+      badge: '鋼琴實作・副屬和弦',
+      prompt: '請在鋼琴上按出 C 大調推向 Am 的副屬和弦 V7/vi（E7）',
+      subPrompt: '提示：E 大三和弦（含臨時導音 G♯）加上小七度 D',
+      targetMidis: sdE7.domMidis,
+      answerMidis: sdE7.domMidis,
+      playbackMode: 'chord',
+      explanation: 'E7 ＝ E - G♯ - B - D，裡面的 G♯ 正是拉向 Am（A）的臨時導音！',
     },
   );
 
