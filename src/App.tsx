@@ -1,9 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   BarChart3,
-  ChevronLeft,
-  Compass,
-  Home,
+  BookOpen,
   Sparkles,
   Volume2,
   VolumeX,
@@ -12,27 +10,25 @@ import { audioEngine } from './audio/synth';
 import type { TopicId } from './srs/deck';
 import type { ReviewRating } from './srs/sm2';
 import {
+  getDueCards,
   loadProgressStore,
   recordCardReview,
   type UserProgressStore,
 } from './srs/storage';
-import { Dashboard } from './pages/Dashboard';
-import { ExploreLab, type ExploreTab } from './pages/ExploreLab';
+import { ExploreLab } from './pages/ExploreLab';
 import { ProgressStats } from './pages/ProgressStats';
-import { ReviewSession } from './pages/ReviewSession';
+import { QuizHub } from './pages/QuizHub';
 
-type AppPage = 'dashboard' | 'review' | 'explore' | 'stats';
+type AppPage = 'theory' | 'quiz' | 'stats';
 
 export const App: React.FC = () => {
-  const [page, setPage] = useState<AppPage>('dashboard');
+  const [page, setPage] = useState<AppPage>('theory');
   const [store, setStore] = useState<UserProgressStore>(() => loadProgressStore());
   const [muted, setMuted] = useState(() => audioEngine.isMuted());
-
-  const [reviewConfig, setReviewConfig] = useState<{
+  const [pendingQuizSession, setPendingQuizSession] = useState<{
     topic?: TopicId;
     mistakesOnly?: boolean;
-  }>({});
-  const [exploreTab, setExploreTab] = useState<ExploreTab>('extended');
+  } | null>(null);
 
   useEffect(() => {
     return audioEngine.subscribeMute((m) => setMuted(m));
@@ -46,56 +42,41 @@ export const App: React.FC = () => {
     setStore((prev) => recordCardReview(prev, cardId, rating));
   };
 
-  const handleStartReview = (config: { topic?: TopicId; mistakesOnly?: boolean }) => {
-    setReviewConfig(config);
-    setPage('review');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const dueCount = getDueCards(store).length;
 
-  const handleOpenExplore = (tab: ExploreTab) => {
-    setExploreTab(tab);
-    setPage('explore');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const navItems: Array<{ id: AppPage; label: string; icon: React.ReactNode }> = [
-    { id: 'dashboard', label: '首頁', icon: <Home className="w-4 h-4" /> },
-    { id: 'review', label: 'SRS 複習', icon: <Sparkles className="w-4 h-4" /> },
-    { id: 'explore', label: '探索速查', icon: <Compass className="w-4 h-4" /> },
+  const navItems: Array<{
+    id: AppPage;
+    label: string;
+    icon: React.ReactNode;
+    badge?: number;
+  }> = [
+    { id: 'theory', label: '樂理基礎', icon: <BookOpen className="w-4 h-4" /> },
+    { id: 'quiz', label: '測驗練習', icon: <Sparkles className="w-4 h-4" />, badge: dueCount },
     { id: 'stats', label: '統計錯題', icon: <BarChart3 className="w-4 h-4" /> },
   ];
 
   return (
     <div className="min-h-screen bg-[#0a0a0c] text-[#f5f5f7] page-grain flex flex-col">
       {/* Minimal Spotify-Wrapped style Top Bar */}
-      <header className="sticky top-0 z-30 bg-[#0a0a0c]/80 backdrop-blur-xl border-b border-white/[0.07]">
+      <header className="sticky top-0 z-30 bg-[#0a0a0c]/85 backdrop-blur-xl border-b border-white/[0.07]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          {/* Left: Back button or Brand Emblem */}
-          <div className="flex items-center gap-3 min-w-[110px]">
-            {page !== 'dashboard' ? (
-              <button
-                type="button"
-                onClick={() => setPage('dashboard')}
-                className="btn-circle-glass w-10 h-10 flex items-center justify-center text-white cursor-pointer"
-                aria-label="返回首頁"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-            ) : (
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-full thermal-ring p-[2px]">
-                  <div className="w-full h-full rounded-full bg-[#0a0a0c] flex items-center justify-center">
-                    <span className="font-display text-sm font-black text-white">H</span>
-                  </div>
-                </div>
-                <span className="font-display text-sm font-extrabold tracking-tight hidden sm:inline">
-                  Harmonia
-                </span>
+          {/* Left: Brand Emblem */}
+          <button
+            type="button"
+            onClick={() => setPage('theory')}
+            className="flex items-center gap-2.5 min-w-[110px] cursor-pointer text-left"
+          >
+            <div className="w-9 h-9 rounded-full thermal-ring p-[2px]">
+              <div className="w-full h-full rounded-full bg-[#0a0a0c] flex items-center justify-center">
+                <span className="font-display text-sm font-black text-white">H</span>
               </div>
-            )}
-          </div>
+            </div>
+            <span className="font-display text-sm font-extrabold tracking-tight hidden sm:inline">
+              Harmonia
+            </span>
+          </button>
 
-          {/* Center: Desktop Nav Pills */}
+          {/* Center: Clean 3-Tab Desktop Navigation */}
           <nav className="hidden md:flex items-center gap-1.5 bg-white/[0.05] p-1 rounded-full border border-white/10">
             {navItems.map((item) => {
               const active = page === item.id;
@@ -103,20 +84,22 @@ export const App: React.FC = () => {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => {
-                    if (item.id === 'review') {
-                      setReviewConfig({});
-                    }
-                    setPage(item.id);
-                  }}
+                  onClick={() => setPage(item.id)}
                   className={`px-4 py-1.5 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 transition cursor-pointer ${
-                    active
-                      ? 'bg-white text-black'
-                      : 'text-white/70 hover:text-white'
+                    active ? 'bg-white text-black' : 'text-white/70 hover:text-white'
                   }`}
                 >
                   {item.icon}
                   {item.label}
+                  {item.badge !== undefined && item.badge > 0 && (
+                    <span
+                      className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
+                        active ? 'bg-black text-[#cbef6c]' : 'bg-[#cbef6c]/20 text-[#cbef6c]'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -146,54 +129,50 @@ export const App: React.FC = () => {
 
       {/* Main Content */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-6 pb-24 md:pb-12 relative z-10">
-        {page === 'dashboard' && (
-          <Dashboard
-            store={store}
-            onStartReview={handleStartReview}
-            onOpenExplore={handleOpenExplore}
-          />
-        )}
+        {page === 'theory' && <ExploreLab />}
 
-        {page === 'review' && (
-          <ReviewSession
+        {page === 'quiz' && (
+          <QuizHub
             store={store}
-            topic={reviewConfig.topic}
-            mistakesOnly={reviewConfig.mistakesOnly}
             onRecordReview={handleRecordReview}
-            onExit={() => setPage('dashboard')}
+            initialSession={pendingQuizSession}
+            onClearInitialSession={() => setPendingQuizSession(null)}
           />
         )}
-
-        {page === 'explore' && <ExploreLab initialTab={exploreTab} />}
 
         {page === 'stats' && (
           <ProgressStats
             store={store}
             onReplaceStore={setStore}
-            onStartMistakesReview={() => handleStartReview({ mistakesOnly: true })}
+            onStartMistakesReview={() => {
+              setPendingQuizSession({ mistakesOnly: true });
+              setPage('quiz');
+            }}
           />
         )}
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      {/* Mobile Bottom 3-Tab Navigation */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0d0d10]/92 backdrop-blur-xl border-t border-white/10 px-2 py-2">
-        <div className="grid grid-cols-4 gap-1 max-w-md mx-auto">
+        <div className="grid grid-cols-3 gap-1 max-w-md mx-auto">
           {navItems.map((item) => {
             const active = page === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => {
-                  if (item.id === 'review') setReviewConfig({});
-                  setPage(item.id);
-                }}
-                className={`flex flex-col items-center justify-center py-1.5 rounded-2xl text-[11px] font-bold transition ${
+                onClick={() => setPage(item.id)}
+                className={`relative flex flex-col items-center justify-center py-1.5 rounded-2xl text-[11px] font-bold transition ${
                   active ? 'text-[#cbef6c] bg-white/8' : 'text-white/55'
                 }`}
               >
                 {item.icon}
                 <span className="mt-1">{item.label}</span>
+                {item.badge !== undefined && item.badge > 0 && (
+                  <span className="absolute top-1 right-6 px-1.5 rounded-full text-[9px] font-black bg-[#cbef6c] text-black">
+                    {item.badge}
+                  </span>
+                )}
               </button>
             );
           })}
