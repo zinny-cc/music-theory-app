@@ -256,3 +256,84 @@ export function resolveSecondaryDomProgression(
 
   return { def, tonic, chords };
 }
+
+// ============================================================================
+// TRITONE SUBSTITUTION (SubV7 / bII7)
+// ============================================================================
+
+export interface ResolvedTritoneSub {
+  tonic: string;
+  v7Symbol: string;
+  v7Notes: string[];
+  v7Midis: number[];
+  subV7Symbol: string;
+  subV7Notes: string[];
+  subV7Midis: number[];
+  /** The shared tritone guide tones (3rd and b7 of V7 == b7 and 3rd of bII7!) */
+  v7ThirdNote: string;
+  v7SeventhNote: string;
+  sharedGuidePcs: number[];
+  /** A/B Comparison 1: ii7 -> V7 -> Imaj7 vs ii7 -> bII7 -> Imaj7 */
+  classic251: Array<{ roman: string; symbol: string; midis: number[]; highlight?: 'orig' | 'sub' }>;
+  tritone251: Array<{ roman: string; symbol: string; midis: number[]; highlight?: 'orig' | 'sub' }>;
+  /** A/B Comparison 2: Turnaround with double tritone sub */
+  classicTurnaround: Array<{ roman: string; symbol: string; midis: number[]; highlight?: 'orig' | 'sub' }>;
+  tritoneTurnaround: Array<{ roman: string; symbol: string; midis: number[]; highlight?: 'orig' | 'sub' }>;
+}
+
+export function resolveTritoneSub(tonic: string, octave = 3): ResolvedTritoneSub {
+  const iiRoot = transposeNoteName(tonic, 1, 2, true);
+  const vRoot = transposeNoteName(tonic, 4, 7, true);
+  const viRoot = transposeNoteName(tonic, 5, 9, true);
+  const bIIRoot = transposeNoteName(tonic, 1, 1, true); // 1 semitone above tonic!
+  const bIIIRoot = transposeNoteName(tonic, 2, 3, true); // 1 semitone above ii!
+
+  const imaj7 = buildBasicChord(tonic, 'maj7', 0, octave);
+  const ii7 = buildBasicChord(iiRoot, 'm7', 0, octave);
+  const v7 = buildBasicChord(vRoot, '7', 0, octave);
+  const subV7 = buildBasicChord(bIIRoot, '7', 0, octave);
+  const v7Ofii = buildBasicChord(viRoot, '7', 0, octave);
+  const subV7Ofii = buildBasicChord(bIIIRoot, '7', 0, octave);
+
+  // V7 index 1 = 3rd, index 3 = b7
+  const v7ThirdNote = v7.notes[1];
+  const v7SeventhNote = v7.notes[3];
+  const sharedGuidePcs = [mod12(v7.midis[1]), mod12(v7.midis[3])];
+
+  return {
+    tonic,
+    v7Symbol: v7.symbol,
+    v7Notes: v7.notes,
+    v7Midis: v7.midis,
+    subV7Symbol: subV7.symbol,
+    subV7Notes: subV7.notes,
+    subV7Midis: subV7.midis,
+    v7ThirdNote,
+    v7SeventhNote,
+    sharedGuidePcs,
+    classic251: [
+      { roman: 'ii7', symbol: ii7.symbol, midis: ii7.midis },
+      { roman: 'V7', symbol: v7.symbol, midis: v7.midis, highlight: 'orig' },
+      { roman: 'Imaj7', symbol: imaj7.symbol, midis: imaj7.midis },
+    ],
+    tritone251: [
+      { roman: 'ii7', symbol: ii7.symbol, midis: ii7.midis },
+      { roman: '♭II7 (SubV7)', symbol: subV7.symbol, midis: subV7.midis, highlight: 'sub' },
+      { roman: 'Imaj7', symbol: imaj7.symbol, midis: imaj7.midis },
+    ],
+    classicTurnaround: [
+      { roman: 'Imaj7', symbol: imaj7.symbol, midis: imaj7.midis },
+      { roman: 'V7/ii', symbol: v7Ofii.symbol, midis: v7Ofii.midis, highlight: 'orig' },
+      { roman: 'ii7', symbol: ii7.symbol, midis: ii7.midis },
+      { roman: 'V7', symbol: v7.symbol, midis: v7.midis, highlight: 'orig' },
+      { roman: 'Imaj7', symbol: imaj7.symbol, midis: imaj7.midis },
+    ],
+    tritoneTurnaround: [
+      { roman: 'Imaj7', symbol: imaj7.symbol, midis: imaj7.midis },
+      { roman: 'SubV7/ii', symbol: subV7Ofii.symbol, midis: subV7Ofii.midis, highlight: 'sub' },
+      { roman: 'ii7', symbol: ii7.symbol, midis: ii7.midis },
+      { roman: '♭II7', symbol: subV7.symbol, midis: subV7.midis, highlight: 'sub' },
+      { roman: 'Imaj7', symbol: imaj7.symbol, midis: imaj7.midis },
+    ],
+  };
+}

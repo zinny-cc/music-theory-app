@@ -6,8 +6,10 @@ import {
   TWELVE_KEYS,
   formatNoteDisplay,
   formatSymbolDisplay,
+  mod12,
   resolveSecondaryDomProgression,
   resolveSecondaryDominant,
+  resolveTritoneSub,
   type StandardKey,
 } from '../theory';
 import { audioEngine } from '../audio/synth';
@@ -26,6 +28,41 @@ export const SecondaryDominantGuide: React.FC<SecondaryDominantGuideProps> = ({
   const [resolveStage, setResolveStage] = useState<'dom' | 'target' | null>(null);
   const [selectedProgId, setSelectedProgId] = useState<string>(SECONDARY_DOMINANT_PROGRESSIONS[0].id);
   const [activeProgStep, setActiveProgStep] = useState<number | null>(null);
+  const [tritoneView, setTritoneView] = useState<'v7' | 'subV7'>('subV7');
+  const [tritonePlayGroup, setTritonePlayGroup] = useState<string | null>(null);
+  const [tritonePlayStep, setTritonePlayStep] = useState<number | null>(null);
+
+  const tritone = useMemo(() => resolveTritoneSub(rootKey, 3), [rootKey]);
+
+  const tritonePianoHighlights = useMemo(() => {
+    const map: Record<number, KeyRole> = {};
+    const midis = tritoneView === 'v7' ? tritone.v7Midis : tritone.subV7Midis;
+    const guideSet = new Set(tritone.sharedGuidePcs);
+    midis.forEach((m, idx) => {
+      if (guideSet.has(mod12(m))) {
+        map[m] = 'root'; // Acid lime highlights the SHARED 3rd & b7 tritone guide tones!
+      } else {
+        map[m] = idx === 0 ? 'upper' : 'lower';
+      }
+    });
+    return map;
+  }, [tritone, tritoneView]);
+
+  const playTritoneSeq = (
+    groupId: string,
+    chords: Array<{ midis: number[] }>,
+  ) => {
+    setTritonePlayGroup(groupId);
+    audioEngine.playProgression(
+      chords.map((c) => c.midis),
+      1000,
+      (idx) => setTritonePlayStep(idx),
+      () => {
+        setTritonePlayStep(null);
+        setTritonePlayGroup(null);
+      },
+    );
+  };
 
   const rows = useMemo(
     () => SECONDARY_DOMINANTS.map((s) => resolveSecondaryDominant(rootKey, s.id, 3)),
@@ -475,6 +512,193 @@ export const SecondaryDominantGuide: React.FC<SecondaryDominantGuideProps> = ({
               </div>
             );
           })}
+        </div>
+      </section>
+
+      {/* ==================== PART 2: TRITONE SUBSTITUTION (SubV7 / bII7) ==================== */}
+      <section className="aura-card grain-overlay aura-lavender rounded-[30px] p-5 sm:p-7 space-y-5">
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/50 border border-white/15 text-xs font-extrabold text-[#cbef6c]">
+            <Zap className="w-3.5 h-3.5" />
+            進階延伸技巧・Tritone Substitution（三全音代理）
+          </div>
+          <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
+            把任何屬七換成「高半音屬七」：半音下行魔術！
+          </h3>
+          <p className="text-sm text-white/80 leading-relaxed max-w-3xl">
+            <strong className="text-[#a1a8ff]">{formatSymbolDisplay(tritone.v7Symbol)}（V7）</strong> 與距離它 6 個半音（三全音）的{' '}
+            <strong className="text-[#f2887b]">{formatSymbolDisplay(tritone.subV7Symbol)}（♭II7）</strong>，體內負責張力解決的{' '}
+            <strong className="text-[#cbef6c]">3 音與 ♭7 音竟然完全是同一對音（{formatNoteDisplay(tritone.v7ThirdNote)} 與 {formatNoteDisplay(tritone.v7SeventhNote)}）</strong>，只是角色互換！
+            因此可以直接代理，讓低音從五度跳躍變成超絲滑的<strong>半音下行滑梯</strong>！
+          </p>
+        </div>
+
+        {/* Side-by-side V7 vs SubV7 comparison + shared guide-tone piano */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              setTritoneView('v7');
+              audioEngine.playChord(tritone.v7Midis, 1.4);
+            }}
+            className={`rounded-2xl p-4 border text-left transition cursor-pointer ${
+              tritoneView === 'v7'
+                ? 'bg-white text-black border-white'
+                : 'bg-black/55 text-white border-white/12 hover:border-white/30'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span className={`text-xs font-mono font-bold ${tritoneView === 'v7' ? 'text-black/65' : 'text-[#a1a8ff]'}`}>
+                原版屬七・V7
+              </span>
+              <span className="text-[11px] font-bold opacity-70">點擊對比鋼琴</span>
+            </div>
+            <p className="font-display text-2xl font-extrabold mt-1">
+              {formatSymbolDisplay(tritone.v7Symbol)}
+            </p>
+            <p className={`text-xs mt-1 ${tritoneView === 'v7' ? 'text-black/75' : 'text-white/75'}`}>
+              組成音：{tritone.v7Notes.map(formatNoteDisplay).join(' - ')}
+            </p>
+            <p className={`text-xs font-extrabold mt-1 ${tritoneView === 'v7' ? 'text-black' : 'text-[#cbef6c]'}`}>
+              3 音 = {formatNoteDisplay(tritone.v7ThirdNote)} ／ ♭7 音 = {formatNoteDisplay(tritone.v7SeventhNote)}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setTritoneView('subV7');
+              audioEngine.playChord(tritone.subV7Midis, 1.4);
+            }}
+            className={`rounded-2xl p-4 border text-left transition cursor-pointer ${
+              tritoneView === 'subV7'
+                ? 'bg-white text-black border-white'
+                : 'bg-black/55 text-white border-[#f2887b]/40 hover:border-[#f2887b]'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span className={`text-xs font-mono font-bold ${tritoneView === 'subV7' ? 'text-black/65' : 'text-[#f2887b]'}`}>
+                三全音代理・♭II7 (SubV7)
+              </span>
+              <span className="text-[11px] font-bold opacity-70">點擊對比鋼琴</span>
+            </div>
+            <p className="font-display text-2xl font-extrabold mt-1">
+              {formatSymbolDisplay(tritone.subV7Symbol)}
+            </p>
+            <p className={`text-xs mt-1 ${tritoneView === 'subV7' ? 'text-black/75' : 'text-white/75'}`}>
+              組成音：{tritone.subV7Notes.map(formatNoteDisplay).join(' - ')}
+            </p>
+            <p className={`text-xs font-extrabold mt-1 ${tritoneView === 'subV7' ? 'text-black' : 'text-[#cbef6c]'}`}>
+              3 音 = {formatNoteDisplay(tritone.v7SeventhNote)} ／ ♭7 音 = {formatNoteDisplay(tritone.v7ThirdNote)}（角色互換！）
+            </p>
+          </button>
+        </div>
+
+        <div>
+          <div className="flex flex-wrap items-center gap-3 mb-2 text-xs text-white/75">
+            <span className="flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded-full bg-[#cbef6c] inline-block" />
+              共用不變的三全音引擎（{formatNoteDisplay(tritone.v7ThirdNote)} 與 {formatNoteDisplay(tritone.v7SeventhNote)}）
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-3 h-3 rounded-full bg-[#f2887b] inline-block" />
+              當前和弦根音（切換上面兩卡看根音移動 6 半音、萊姆綠兩鍵完全不動！）
+            </span>
+          </div>
+          <PianoKeyboard
+            startMidi={48}
+            endMidi={84}
+            highlights={tritonePianoHighlights}
+            preferFlats
+            compact
+          />
+        </div>
+
+        {/* A/B Audio Comparison Cards */}
+        <div className="space-y-3 pt-2">
+          <p className="text-xs font-extrabold uppercase tracking-widest text-[#cbef6c]">
+            A / B 一鍵聽覺對比（{formatNoteDisplay(rootKey)} 大調）
+          </p>
+
+          {[
+            {
+              title: '對比 1：爵士經典二五一（五度跳躍 vs 半音滑行）',
+              aId: 'ab-1a',
+              aLabel: 'A 原版二五一',
+              aChords: tritone.classic251,
+              bId: 'ab-1b',
+              bLabel: 'B 三全音代理（低音半音下行！）',
+              bChords: tritone.tritone251,
+            },
+            {
+              title: '對比 2：副屬 × 三全音合體（連續半音階梯回家！）',
+              aId: 'ab-2a',
+              aLabel: 'A 原版副屬五度循環',
+              aChords: tritone.classicTurnaround,
+              bId: 'ab-2b',
+              bLabel: 'B 雙重三全音代理（超高級！）',
+              bChords: tritone.tritoneTurnaround,
+            },
+          ].map((pair) => (
+            <div key={pair.aId} className="rounded-2xl bg-black/50 border border-white/10 p-4 space-y-3">
+              <p className="text-xs sm:text-sm font-extrabold text-white">{pair.title}</p>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                {[
+                  { id: pair.aId, label: pair.aLabel, chords: pair.aChords, isSub: false },
+                  { id: pair.bId, label: pair.bLabel, chords: pair.bChords, isSub: true },
+                ].map((side) => (
+                  <div
+                    key={side.id}
+                    className={`rounded-2xl p-3.5 border space-y-2.5 ${
+                      side.isSub
+                        ? 'bg-[#f2887b]/10 border-[#f2887b]/35'
+                        : 'bg-black/45 border-white/10'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`text-xs font-extrabold ${
+                          side.isSub ? 'text-[#ffb0a6]' : 'text-white/75'
+                        }`}
+                      >
+                        {side.label}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => playTritoneSeq(side.id, side.chords)}
+                        className="btn-pill-white px-3.5 py-1.5 text-[11px] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Play className="w-3 h-3 fill-current" />
+                        試聽
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {side.chords.map((ch, idx) => {
+                        const playingNow = tritonePlayGroup === side.id && tritonePlayStep === idx;
+                        return (
+                          <span
+                            key={idx}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-extrabold border transition ${
+                              playingNow
+                                ? 'bg-white text-black border-white scale-105'
+                                : ch.highlight === 'sub'
+                                  ? 'bg-[#f2887b]/25 text-[#ffb0a6] border-[#f2887b]/50'
+                                  : ch.highlight === 'orig'
+                                    ? 'bg-[#a1a8ff]/20 text-[#c3c8ff] border-[#a1a8ff]/40'
+                                    : 'bg-black/55 text-white/85 border-white/10'
+                            }`}
+                          >
+                            {formatSymbolDisplay(ch.symbol)}{' '}
+                            <span className="text-[10px] opacity-65 font-mono">({ch.roman})</span>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
       </section>
     </div>

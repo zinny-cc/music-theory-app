@@ -35,6 +35,7 @@ import {
   SECONDARY_DOMINANT_PROGRESSIONS,
   resolveSecondaryDomProgression,
   resolveSecondaryDominant,
+  resolveTritoneSub,
 } from './secondaryDominants';
 import { resolveProgression } from './progressions';
 
@@ -207,6 +208,11 @@ describe('secondary dominants (V7/X)', () => {
         const res = resolveSecondaryDomProgression(root, prog.id);
         expect(res.chords.length).toBe(prog.steps.length);
       }
+      // Verify Tritone Substitution shares the EXACT same 3rd & b7 guide-tone pitch classes!
+      const tt = resolveTritoneSub(root, 3);
+      const v7Guides = new Set([tt.v7Midis[1] % 12, tt.v7Midis[3] % 12]);
+      const subGuides = new Set([tt.subV7Midis[1] % 12, tt.subV7Midis[3] % 12]);
+      expect(subGuides).toEqual(v7Guides);
     }
   });
 });
