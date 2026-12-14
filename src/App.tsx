@@ -65,8 +65,8 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#0a0a0c] text-[#f5f5f7] page-grain flex flex-col">
-      {/* Minimal Spotify-Wrapped style Top Bar */}
-      <header className="sticky top-0 z-30 bg-[#0a0a0c]/85 backdrop-blur-xl border-b border-white/[0.07]">
+      {/* Minimal Spotify-Wrapped style Top Bar (with iPhone Dynamic Island / Notch safe-area inset) */}
+      <header className="sticky top-0 z-30 safe-header bg-[#0a0a0c]/88 backdrop-blur-xl border-b border-white/[0.07]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           {/* Left: Brand Emblem */}
           <button
@@ -136,7 +136,7 @@ export const App: React.FC = () => {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-6 pb-24 md:pb-12 relative z-10">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-6 pb-32 md:pb-12 relative z-10">
         {page === 'theory' && <ExploreLab resetSignal={theoryResetSignal} />}
 
         {page === 'quiz' && (
@@ -160,8 +160,8 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      {/* Mobile Bottom 3-Tab Navigation */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0d0d10]/92 backdrop-blur-xl border-t border-white/10 px-2 py-2">
+      {/* Mobile Bottom 3-Tab Navigation (with iPhone Home Indicator safe-area inset) */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0d0d10]/94 backdrop-blur-xl border-t border-white/10 px-2 pt-2 safe-bottom-nav">
         <div className="grid grid-cols-3 gap-1 max-w-md mx-auto">
           {navItems.map((item) => {
             const active = page === item.id;
